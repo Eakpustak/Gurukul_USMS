@@ -54,6 +54,7 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 - **On a phone**, the bar at the bottom has Home and the three places your work needs most. A teacher has Attendance, Homework and Class diary; the accountant has Fee counter, Fees and Expenses. **More** opens everything else.
 - **Search** with **Ctrl K** (or **⌘ K** on a Mac) jumps to any student, staff member or page. Type a name, an admission number or "8-B".
 - **The bell** at the top shows what needs your attention: a mark sheet to check, a leave request, a notice.
+- **Dates** are day/month/year. Type one, such as 09122026, or use the small calendar beside the field. On a phone, tap the field and your phone's own calendar opens.
 - **Themes**: choose how the app looks from your account menu: Light, Sand or Mist for bright rooms; Dark, Dim, Midnight or Forest for easier evenings; or System to follow your device. Your choice is remembered on that device.
 - **Your school's colours**: buttons, the menu and the cards can be in your school's own colours. Ask EakPustak to set them.
 - **Light too bright?** The Light theme is a soft grey. EakPustak can make it dimmer, cream or bright white for your whole school.

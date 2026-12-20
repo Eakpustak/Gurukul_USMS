@@ -67,6 +67,14 @@ export default tseslint.config(
           selector: 'JSXAttribute[name.name=/^(href|src)$/] Literal[value=/^\\u002Fapi\\u002F/]',
           message: 'Use apiUrl() from lib/address.',
         },
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: 'Use Select from @usms/ui.',
+        },
+        {
+          selector: "JSXAttribute[name.name='type'][value.value='date']",
+          message: 'Use DateInput from @usms/ui.',
+        },
       ],
     },
   },

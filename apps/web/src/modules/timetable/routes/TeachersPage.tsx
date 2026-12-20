@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ArrowLeft, CalendarRange, UserRound } from 'lucide-react';
 import { type TeacherLesson, type TeacherWeek } from '@usms/shared';
-import { Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
+import { Button, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useMyCovers, usePickedVersion, useTeacherWeek, useVersions } from '../api';
@@ -62,12 +62,12 @@ export default function TeachersPage() {
             ) : null}
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Teacher</span>
-              <select
+              <Select
                 value={w.teacher?.id ?? ''}
                 onChange={(e) =>
                   void navigate({ to: HERE, search: { teacher: e.target.value } as never })
                 }
-                className={cn(inputClass, 'h-9 min-w-48')}
+                className="h-9 min-w-48"
               >
                 {w.teacher && !w.teachers.some((x) => x.id === w.teacher!.id) ? (
                   <option value={w.teacher.id}>{w.teacher.name} (left)</option>
@@ -77,7 +77,7 @@ export default function TeachersPage() {
                     {x.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             {w.teacher && w.lessons.length ? (
               <ExportButtons

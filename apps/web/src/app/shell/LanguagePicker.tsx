@@ -43,7 +43,7 @@ export function LanguagePicker() {
           disabled={save.isPending}
           onClick={() => l !== now && save.mutate(l)}
           className={cn(
-            'min-h-9 rounded-full border px-3 text-sm focus-visible:outline-none focus-visible:shadow-focus',
+            'min-h-9 rounded-full border touch:min-h-11 px-3 text-sm focus-visible:outline-none focus-visible:shadow-focus',
             l === now
               ? 'border-brand bg-brand/10 font-medium text-text'
               : 'border-border text-muted hover:text-text',

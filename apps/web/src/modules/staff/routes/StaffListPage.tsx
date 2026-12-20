@@ -18,6 +18,9 @@ import {
   Skeleton,
   toast,
   SuggestInput,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -103,27 +106,27 @@ export default function StaffListPage() {
             />
           </label>
           <div className="grid grid-cols-2 gap-2 lg:flex">
-            <select
+            <Select
               aria-label="Designation"
               value={designation}
               onChange={(e) => setDesignation(e.target.value)}
-              className={cn(inputClass, 'h-9 lg:w-44')}
+              className="h-9 lg:w-44"
             >
               <option value="">All designations</option>
               {d?.designations.map((x) => (
                 <option key={x}>{x}</option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Status"
               value={status}
               onChange={(e) => setStatus(e.target.value as typeof status)}
-              className={cn(inputClass, 'h-9 lg:w-32')}
+              className="h-9 lg:w-32"
             >
               <option value="active">Current</option>
               <option value="left">Left</option>
               <option value="all">Everyone</option>
-            </select>
+            </Select>
           </div>
           {filtered ? (
             <Button
@@ -343,7 +346,6 @@ function AddStaffDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-xl"
         title="Add a staff member"
         description="You can add more details and give them a login next."
@@ -371,19 +373,14 @@ function AddStaffDialog({
             </Field>
             <Field label="Gender" error={errors.gender}>
               {(p) => (
-                <select
-                  {...p}
-                  value={f.gender}
-                  onChange={(e) => set('gender')(e.target.value)}
-                  className={inputClass}
-                >
+                <Select {...p} value={f.gender} onChange={(e) => set('gender')(e.target.value)}>
                   <option value="">Choose…</option>
                   {GENDERS.map((g) => (
                     <option key={g} value={g}>
                       {GENDER_LABEL[g]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Designation" error={errors.designation}>
@@ -445,12 +442,7 @@ function AddStaffDialog({
             </Field>
             <Field label="Joined on" error={errors.joinedOn}>
               {(p) => (
-                <Input
-                  {...p}
-                  type="date"
-                  value={f.joinedOn}
-                  onChange={(e) => set('joinedOn')(e.target.value)}
-                />
+                <DateInput {...p} value={f.joinedOn} onChange={(iso) => set('joinedOn')(iso)} />
               )}
             </Field>
           </div>
@@ -462,14 +454,14 @@ function AddStaffDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={create.isPending}>
               Add staff member
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

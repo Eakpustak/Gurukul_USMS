@@ -25,10 +25,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
   PageHeader,
+  DateInput,
+  Select,
 } from '@usms/ui';
 import { downloadFile, openPdf } from '../../../lib/documents';
 import { usePayrollActions, useRun } from '../api';
@@ -459,13 +460,7 @@ function PayDialog({ d, onClose }: { d: PayRunView; onClose: () => void }) {
     >
       <Field label="Paid on" error={errs.paidOn}>
         {(p) => (
-          <Input
-            {...p}
-            type="date"
-            max={todayIst()}
-            value={paidOn}
-            onChange={(e) => setPaidOn(e.target.value)}
-          />
+          <DateInput {...p} max={todayIst()} value={paidOn} onChange={(iso) => setPaidOn(iso)} />
         )}
       </Field>
       <div className="flex max-h-80 flex-col divide-y divide-border overflow-y-auto">
@@ -488,9 +483,8 @@ function PayDialog({ d, onClose }: { d: PayRunView; onClose: () => void }) {
                   </span>
                 </span>
               </label>
-              <select
+              <Select
                 aria-label={`How ${l.staff.name} was paid`}
-                className={inputClass}
                 value={x.mode}
                 disabled={!x.on}
                 onChange={(e) => set(l.id, { mode: e.target.value as PayMode })}
@@ -498,7 +492,7 @@ function PayDialog({ d, onClose }: { d: PayRunView; onClose: () => void }) {
                 <option value="bank">Bank transfer</option>
                 <option value="cheque">Cheque</option>
                 <option value="cash">Cash</option>
-              </select>
+              </Select>
               {x.mode !== 'cash' ? (
                 <Input
                   aria-label={x.mode === 'bank' ? 'Transfer reference (UTR)' : 'Cheque number'}

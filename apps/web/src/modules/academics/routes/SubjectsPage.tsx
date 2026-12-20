@@ -27,6 +27,8 @@ import {
   inputClass,
   Skeleton,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -423,7 +425,7 @@ function SubjectDialog({
 
   return (
     <Dialog open={subject !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" title={existing ? `Edit ${existing.name}` : 'Add a subject'}>
+      <DialogContent title={existing ? `Edit ${existing.name}` : 'Add a subject'}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Field label="Subject name" error={errors.name}>
             {(p) => (
@@ -449,18 +451,17 @@ function SubjectDialog({
             </Field>
             <Field label="Type">
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={kind}
                   onChange={(e) => setKind(e.target.value as SubjectKind)}
-                  className={inputClass}
                 >
                   {SUBJECT_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {SUBJECT_KIND_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
@@ -472,14 +473,14 @@ function SubjectDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
               {existing ? 'Save subject' : 'Add subject'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

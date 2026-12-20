@@ -3,7 +3,7 @@ import { ArrowLeft, IdCard, Printer } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useState } from 'react';
 import type { IdCards } from '@usms/shared';
-import { Button, Card, cn, EmptyState, ErrorState, inputClass, Skeleton } from '@usms/ui';
+import { Button, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { SchoolLogo } from '../../../lib/SchoolLogo';
 import { formatDate } from '../../../lib/format';
@@ -76,7 +76,7 @@ export default function IdCardsPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-2">
-            <select
+            <Select
               aria-label="Class"
               value={classId}
               onChange={(e) => {
@@ -84,7 +84,7 @@ export default function IdCardsPage() {
                 const c = classes.data?.data.find((x) => x.id === e.target.value);
                 setSectionId(c?.sections.length === 1 ? c.sections[0]!.id : '');
               }}
-              className={cn(inputClass, 'w-44')}
+              className="w-44"
             >
               <option value="">Choose class…</option>
               {classes.data?.data.map((c) => (
@@ -92,13 +92,13 @@ export default function IdCardsPage() {
                   {c.label}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label="Section"
               value={sectionId}
               disabled={!cls}
               onChange={(e) => setSectionId(e.target.value)}
-              className={cn(inputClass, 'w-28')}
+              className="w-28"
             >
               <option value="">Section…</option>
               {cls?.sections.map((s) => (
@@ -106,7 +106,7 @@ export default function IdCardsPage() {
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button variant="primary" disabled={!q.data?.cards.length} onClick={printPage}>
               <Printer /> Print
             </Button>

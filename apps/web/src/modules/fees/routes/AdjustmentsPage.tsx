@@ -20,9 +20,10 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
+  DateInput,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -107,7 +108,7 @@ export default function AdjustmentsPage() {
             aria-selected={tab === key}
             onClick={() => setTab(key)}
             className={cn(
-              'h-9 rounded-full border px-4 text-sm',
+              'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
               tab === key ? 'border-accent bg-accent/10 font-medium' : 'border-border text-muted',
             )}
           >
@@ -362,24 +363,16 @@ function AskDialog({ kind, onClose }: { kind: 'charge' | 'reduce' | null; onClos
                 )}
               </Field>
               <Field label="Due on" error={errors.dueOn}>
-                {(p) => (
-                  <Input
-                    {...p}
-                    type="date"
-                    value={dueOn}
-                    onChange={(e) => setDueOn(e.target.value)}
-                  />
-                )}
+                {(p) => <DateInput {...p} value={dueOn} onChange={(iso) => setDueOn(iso)} />}
               </Field>
             </div>
           ) : student ? (
             <Field label="Due" error={errors.dueId}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={dueId}
                   onChange={(e) => setDueId(e.target.value)}
-                  className={inputClass}
                   disabled={dues.isPending}
                 >
                   <option value="">{dues.isPending ? 'Loading…' : 'Choose…'}</option>
@@ -389,7 +382,7 @@ function AskDialog({ kind, onClose }: { kind: 'charge' | 'reduce' | null; onClos
                       {d.paidPaise ? `, ${formatPaise(d.paidPaise)} paid` : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           ) : null}

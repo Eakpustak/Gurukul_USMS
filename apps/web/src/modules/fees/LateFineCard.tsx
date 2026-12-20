@@ -14,7 +14,7 @@ import {
   type LateFineKind,
   type LateFineRule,
 } from '@usms/shared';
-import { Badge, Button, Card, Field, Input, inputClass, Skeleton, toast } from '@usms/ui';
+import { Badge, Button, Card, Field, Input, Skeleton, toast, Select } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useCan, useFlag } from '../../lib/bootstrap';
 import { useFeeSettings, useSaveFeeSettings } from './api';
@@ -180,18 +180,17 @@ export default function LateFineCard() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Charge" error={errors.kind}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={kind}
                   onChange={(e) => setKind(e.target.value as LateFineKind)}
-                  className={inputClass}
                 >
                   {LATE_FINE_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {LATE_FINE_KIND_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Amount (₹)" error={errors.amountPaise}>

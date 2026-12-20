@@ -23,8 +23,9 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useTransport, useTransportActions } from '../api';
@@ -417,19 +418,14 @@ function RouteDialog({
           </Field>
           <Field label="Vehicle" hint="Optional" error={errors.vehicleId}>
             {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={vehicleId}
-                onChange={(e) => setVehicleId(e.target.value)}
-              >
+              <Select {...p} value={vehicleId} onChange={(e) => setVehicleId(e.target.value)}>
                 <option value="">Not chosen yet</option>
                 {choices.map((v) => (
                   <option key={v.id} value={v.id}>
                     {v.number} ({VEHICLE_KIND_LABEL[v.kind].toLowerCase()}, {v.seats} seats)
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label="Note" hint="Optional" error={errors.note}>
@@ -443,7 +439,7 @@ function RouteDialog({
             )}
           </Field>
           <FormError text={errors.form} />
-          <div className="flex flex-wrap justify-between gap-2">
+          <FormActions className="justify-between">
             {!isNew ? (
               <Button
                 type="button"
@@ -468,7 +464,7 @@ function RouteDialog({
                 {isNew ? 'Add route' : 'Save'}
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -534,7 +530,6 @@ function StopsDialog({ route, onClose }: { route: Route; onClose: () => void }) 
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={`${route.name}: stops`}
         description="In the order the bus reaches them in the morning, with the time it reaches each stop in the morning (pickup) and the afternoon (drop)."
@@ -627,14 +622,14 @@ function StopsDialog({ route, onClose }: { route: Route; onClose: () => void }) 
             <Plus aria-hidden /> Add stop
           </Button>
           <FormError text={errors.form ?? errors.stops} />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.stops.isPending}>
               Save stops
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -702,7 +697,6 @@ function VehicleDialog({ vehicle, onClose }: { vehicle: Vehicle | 'new'; onClose
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={v ? `Change ${v.number}` : 'Add vehicle'}
         description="Parents will see the vehicle number and the attendant’s phone, never the driver’s details."
@@ -723,13 +717,13 @@ function VehicleDialog({ vehicle, onClose }: { vehicle: Vehicle | 'new'; onClose
             </Field>
             <Field label="Kind">
               {(p) => (
-                <select {...p} className={inputClass} value={f.kind} onChange={set('kind')}>
+                <Select {...p} value={f.kind} onChange={set('kind')}>
                   {VEHICLE_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {VEHICLE_KIND_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Seats" error={errors.seats}>
@@ -772,7 +766,7 @@ function VehicleDialog({ vehicle, onClose }: { vehicle: Vehicle | 'new'; onClose
             {(p) => <Input {...p} maxLength={300} value={f.note} onChange={set('note')} />}
           </Field>
           <FormError text={errors.form} />
-          <div className="flex flex-wrap justify-between gap-2">
+          <FormActions className="justify-between">
             {v ? (
               <Button
                 type="button"
@@ -797,7 +791,7 @@ function VehicleDialog({ vehicle, onClose }: { vehicle: Vehicle | 'new'; onClose
                 {v ? 'Save' : 'Add vehicle'}
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -875,14 +869,14 @@ function RuleDialog({ d, onClose }: { d: Overview; onClose: () => void }) {
             </Field>
           ) : null}
           <FormError text={errors.form} />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.settings.isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -940,7 +934,6 @@ function FaresDialog({ d, onClose }: { d: Overview; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-lg"
         title={basis === 'route' ? 'Monthly fare per route' : 'Monthly fare per stop'}
         description="In rupees a month. Leave a fare empty if you haven’t decided it yet."
@@ -980,14 +973,14 @@ function FaresDialog({ d, onClose }: { d: Overview; onClose: () => void }) {
               (Object.keys(errors).length ? 'Check the fares marked in red' : undefined)
             }
           />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.fares.isPending}>
               Save fares
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

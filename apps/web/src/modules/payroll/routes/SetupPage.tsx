@@ -15,9 +15,9 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   PageHeader,
+  Select,
 } from '@usms/ui';
 import { usePayrollActions, useSetup } from '../api';
 import { fieldErrors } from '../errors';
@@ -185,30 +185,28 @@ function HeadDialog({ head, onClose }: { head: PayHead | null; onClose: () => vo
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Type" error={errs.kind}>
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               disabled={locked}
               value={kind}
               onChange={(e) => setKind(e.target.value as PayHeadKind)}
             >
               <option value="earning">Earning</option>
               <option value="deduction">Deduction</option>
-            </select>
+            </Select>
           )}
         </Field>
         <Field label="Worked out as" error={errs.calc}>
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               disabled={locked}
               value={calc}
               onChange={(e) => setCalc(e.target.value as PayHeadCalc)}
             >
               <option value="fixed">A fixed amount</option>
               <option value="percent">A % of Basic</option>
-            </select>
+            </Select>
           )}
         </Field>
       </div>

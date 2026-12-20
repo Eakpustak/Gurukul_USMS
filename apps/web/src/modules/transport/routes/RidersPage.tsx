@@ -13,8 +13,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -110,7 +112,7 @@ export default function RidersPage() {
               aria-selected={show === k}
               onClick={() => setShow(k)}
               className={cn(
-                'rounded-full border px-3 py-1 text-sm transition-colors',
+                'rounded-full border touch:min-h-11 px-3 py-1 text-sm transition-colors',
                 show === k
                   ? 'border-brand bg-brand/10 text-text'
                   : 'border-border text-muted hover:text-text',
@@ -123,9 +125,9 @@ export default function RidersPage() {
         {d?.year ? (
           <Field label="Year">
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={cn(inputClass, 'w-40')}
+                className="w-40"
                 value={d.year?.id}
                 onChange={(e) => setYearId(e.target.value)}
               >
@@ -134,7 +136,7 @@ export default function RidersPage() {
                     {y.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         ) : null}
@@ -300,9 +302,8 @@ function RouteStop({
         }
       >
         {(p) => (
-          <select
+          <Select
             {...p}
-            className={inputClass}
             value={routeId}
             onChange={(e) => {
               onRoute(e.target.value);
@@ -317,25 +318,19 @@ function RouteStop({
                   {r.name}
                 </option>
               ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="Stop" error={errors.stopId}>
         {(p) => (
-          <select
-            {...p}
-            className={inputClass}
-            value={stopId}
-            disabled={!route}
-            onChange={(e) => onStop(e.target.value)}
-          >
+          <Select {...p} value={stopId} disabled={!route} onChange={(e) => onStop(e.target.value)}>
             <option value="">Choose…</option>
             {route?.stops.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
     </div>
@@ -436,13 +431,12 @@ function AddRider({ d, onClose }: { d: TransportRidersList; onClose: () => void 
           />
           <Field label="First day riding" error={errors.startsOn}>
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
-                type="date"
                 min={year.startDate}
                 max={year.endDate}
                 value={startsOn}
-                onChange={(e) => setStartsOn(e.target.value)}
+                onChange={(iso) => setStartsOn(iso)}
               />
             )}
           </Field>
@@ -455,7 +449,7 @@ function AddRider({ d, onClose }: { d: TransportRidersList; onClose: () => void 
             />
           ) : null}
           <FormError text={errors.form} />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
@@ -467,7 +461,7 @@ function AddRider({ d, onClose }: { d: TransportRidersList; onClose: () => void 
             >
               {full ? 'Add beyond the seats' : 'Add'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -547,13 +541,12 @@ function ChangeRider({
             error={errors.on}
           >
             {(p) => (
-              <Input
+              <DateInput
                 {...p}
-                type="date"
                 min={r.startsOn}
                 max={r.endsOn ?? d.year?.endDate}
                 value={on}
-                onChange={(e) => setOn(e.target.value)}
+                onChange={(iso) => setOn(iso)}
               />
             )}
           </Field>
@@ -566,7 +559,7 @@ function ChangeRider({
             />
           ) : null}
           <FormError text={errors.form} />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
@@ -578,7 +571,7 @@ function ChangeRider({
             >
               {full ? 'Change beyond the seats' : 'Change'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -616,28 +609,20 @@ function EndRider({ r, onClose }: { r: TransportRider; onClose: () => void }) {
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Field label="Last day riding" error={errors.on}>
-            {(p) => (
-              <Input
-                {...p}
-                type="date"
-                min={r.startsOn}
-                value={on}
-                onChange={(e) => setOn(e.target.value)}
-              />
-            )}
+            {(p) => <DateInput {...p} min={r.startsOn} value={on} onChange={(iso) => setOn(iso)} />}
           </Field>
           <Field label="Reason (optional)" error={errors.reason}>
             {(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} />}
           </Field>
           <FormError text={errors.form} />
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="destructive" loading={acts.end.isPending}>
               Stop transport
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

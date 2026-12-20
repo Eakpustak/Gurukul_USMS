@@ -1,5 +1,5 @@
 import type { FormEvent, ReactNode } from 'react';
-import { Button, Dialog, DialogContent } from '@usms/ui';
+import { Button, Dialog, DialogContent, FormActions } from '@usms/ui';
 
 /** A small form dialog with Cancel and a submit button. */
 export function Shell({
@@ -44,14 +44,14 @@ export function Shell({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={busy}>
               {submit}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

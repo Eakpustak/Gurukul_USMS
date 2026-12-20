@@ -32,6 +32,8 @@ import {
   Skeleton,
   Switch,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -108,10 +110,10 @@ export default function ConcessionsPage() {
           {l && l.years.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Academic year</span>
-              <select
+              <Select
                 value={l.year?.id ?? ''}
                 onChange={(e) => setYearId(e.target.value)}
-                className={cn(inputClass, 'h-9 min-w-36')}
+                className="h-9 min-w-36"
               >
                 {l.years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -119,7 +121,7 @@ export default function ConcessionsPage() {
                     {y.isCurrent ? ' (current)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
           <Button asChild variant="outline" size="sm">
@@ -170,7 +172,7 @@ export default function ConcessionsPage() {
                 aria-selected={status === s}
                 onClick={() => setStatus(s)}
                 className={cn(
-                  'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm transition-colors',
+                  'inline-flex h-9 items-center gap-2 rounded-full border touch:min-h-11 px-3.5 text-sm transition-colors',
                   status === s
                     ? 'border-accent bg-accent/10 font-medium'
                     : 'border-border text-muted hover:text-text',
@@ -265,18 +267,18 @@ function RulesCard({ list }: { list: FeeConcessionList }) {
           Several concessions on one head
         </label>
         {list.canApprove ? (
-          <select
+          <Select
             id="rule-stacking"
             value={s.concessionStacking}
             disabled={save.isPending}
             onChange={(e) =>
               put({ ...s, concessionStacking: e.target.value as FeeSettings['concessionStacking'] })
             }
-            className={cn(inputClass, 'h-9')}
+            className="h-9"
           >
             <option value="stack">Add them up (% first, then ₹; never below ₹0)</option>
             <option value="biggest">Only the biggest one applies</option>
-          </select>
+          </Select>
         ) : (
           <span id="rule-stacking" className="text-sm text-muted">
             {s.concessionStacking === 'stack'
@@ -453,7 +455,7 @@ function AddDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" title={`Add a concession · ${year.label}`}>
+      <DialogContent title={`Add a concession · ${year.label}`}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {student ? (
             <div className="flex items-center justify-between gap-3 rounded-[var(--radius-input)] border border-border p-3">
@@ -531,18 +533,17 @@ function AddDialog({
 
           <Field label="Kind" error={errors.kind}>
             {(p) => (
-              <select
+              <Select
                 {...p}
                 value={kind}
                 onChange={(e) => setKind(e.target.value as ConcessionKind)}
-                className={inputClass}
               >
                 {CONCESSION_KINDS.map((k) => (
                   <option key={k} value={k}>
                     {CONCESSION_KIND_LABEL[k]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
 
@@ -557,7 +558,7 @@ function AddDialog({
                   aria-checked={mode === m}
                   onClick={() => setMode(m)}
                   className={cn(
-                    'h-8 rounded-full border px-3 text-sm',
+                    'h-8 rounded-full border touch:min-h-11 px-3 text-sm',
                     mode === m
                       ? 'border-accent bg-accent/10 font-medium'
                       : 'border-border text-muted',
@@ -671,14 +672,14 @@ function AddDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={add.isPending}>
               {list.settings.concessionApproval ? 'Send for approval' : 'Add concession'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

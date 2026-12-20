@@ -3,16 +3,15 @@ import { formatPaise, parseRupees, type FeeStudentDues } from '@usms/shared';
 import {
   Button,
   Card,
-  cn,
   Dialog,
   DialogContent,
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   Switch,
   toast,
+  Select,
 } from '@usms/ui';
 import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -56,18 +55,18 @@ export default function StudentFeesPanel({ studentId }: StudentPanelProps) {
         </div>
         <div className="flex items-end gap-3">
           {d.years.length > 1 ? (
-            <select
+            <Select
               aria-label="Academic year"
               value={d.year.id}
               onChange={(e) => setYearId(e.target.value)}
-              className={cn(inputClass, 'h-9 min-w-32')}
+              className="h-9 min-w-32"
             >
               {d.years.map((y) => (
                 <option key={y.id} value={y.id}>
                   {y.label}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : null}
           <div className="text-right">
             <span className="block text-xs text-muted">Balance</span>

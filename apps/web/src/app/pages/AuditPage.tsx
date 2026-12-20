@@ -10,6 +10,7 @@ import {
   ErrorState,
   Input,
   type ColumnDef,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { describeAudit } from '../../lib/audit-text';
@@ -120,7 +121,7 @@ export function AuditPage() {
           </p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select
+          <Select
             aria-label="Filter by record type"
             value={entity}
             onChange={(e) => setEntity(e.target.value)}
@@ -131,7 +132,7 @@ export function AuditPage() {
                 {e.label}
               </option>
             ))}
-          </select>
+          </Select>
           <Input
             value={action}
             onChange={(e) => setAction(e.target.value)}

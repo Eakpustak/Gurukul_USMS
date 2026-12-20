@@ -217,7 +217,9 @@ const MEASURE = `(() => {
   const inMain = controls.filter(e => e.closest('main'));
   const box = (e) => { const l = e.matches('input[type=checkbox],input[type=radio]') && e.closest('label'); return (l || e).getBoundingClientRect(); };
   const inline = (e) => e.tagName === 'A' && getComputedStyle(e).display === 'inline';
-  const small = (n) => inMain.filter(e => !inline(e)).filter(e => { const r = box(e); return r.height < n || r.width < n; });
+  // What a finger can hit: a tick box through its label, a switch through its wider hidden edge.
+  const tap = (e) => { const r = box(e); if (e.getAttribute('role') === 'switch') return { width: r.width + 20, height: r.height + 20 }; const l = e.matches('input[type=checkbox], input[type=radio]') && e.closest('label'); return l ? box(l) : r; };
+  const small = (n) => inMain.filter(e => !inline(e)).filter(e => { const r = tap(e); return r.height < n || r.width < n; });
   const tables = [...document.querySelectorAll('main table')].filter(seen).map(t => { const s = scroller(t); return { width: Math.round(t.getBoundingClientRect().width), room: Math.round((s || document.documentElement).clientWidth) }; });
   const h1 = [...document.querySelectorAll('h1')].filter(seen);
   const texts = all.filter(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
@@ -226,7 +228,7 @@ const MEASURE = `(() => {
     overflow: Math.max(0, document.documentElement.scrollWidth - W),
     offenders: document.documentElement.scrollWidth > W ? all.filter(e => e.getBoundingClientRect().right > W + 1 && !scroller(e)).slice(0, 5).map(e => e.tagName.toLowerCase() + ' ' + name(e) + ' | ' + String(e.className).slice(0, 80)) : [],
     tables: tables.filter(t => t.width > t.room + 1),
-    controls: inMain.length, under24: small(24).length, under44: small(44).length, under24names: small(24).slice(0, 6).map(name),
+    controls: inMain.length, under24: small(24).length, under44: small(44).length, under44names: small(44).slice(0, 40).map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.width) + 'x' + Math.round(r.height) + ' ' + e.tagName + ' ' + name(e); }), under24names: small(24).slice(0, 6).map(name),
     clipped: inMain.filter(e => e.matches('button, a') && e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).overflowX !== 'visible').slice(0, 5).map(name),
     h1: h1.map(e => ({ text: name(e), px: Math.round(parseFloat(getComputedStyle(e).fontSize)), left: Math.round(e.getBoundingClientRect().left), top: Math.round(e.getBoundingClientRect().top + scrollY) })),
     smallText: texts.filter(e => parseFloat(getComputedStyle(e).fontSize) < 12).length,
@@ -375,7 +377,7 @@ async function worker(queue: Array<Route & { as: Role | null; roles: Role[] }>) 
         );
         await sleep(450);
         const d = await ev(
-          `(() => { const d = [...document.querySelectorAll('[role=dialog]')].at(-1); if (!d) return null; const r = d.getBoundingClientRect(); const c = [...d.querySelectorAll('button, input, select, textarea')]; return { title: d.querySelector('h2')?.innerText, left: Math.round(r.left), right: Math.round(innerWidth - r.right), top: Math.round(r.top), bottom: Math.round(innerHeight - r.bottom), over: Math.max(0, d.scrollWidth - d.clientWidth), focusInside: d.contains(document.activeElement), tall: d.scrollHeight > d.clientHeight + 1, small: c.filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < 40 && !e.matches('[type=checkbox],[type=radio]'); }).length }; })()`,
+          `(() => { const d = [...document.querySelectorAll('[role=dialog]')].at(-1); if (!d) return null; const r = d.getBoundingClientRect(); const c = [...d.querySelectorAll('button, input, select, textarea')]; return { title: d.querySelector('h2')?.innerText, left: Math.round(r.left), right: Math.round(innerWidth - r.right), top: Math.round(r.top), bottom: Math.round(innerHeight - r.bottom), over: Math.max(0, d.scrollWidth - d.clientWidth), focusInside: d.contains(document.activeElement), tall: d.scrollHeight > d.clientHeight + 1, endInView: (() => { const b = [...d.querySelectorAll('button')].at(-1)?.getBoundingClientRect(); return !!b && b.top >= 0 && b.bottom <= innerHeight; })(), small: c.filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < 40 && !e.matches('[type=checkbox],[type=radio]'); }).length }; })()`,
         );
         if (!d) continue;
         await shot(`${slug}-dialog${dialogs.length + 1}`);

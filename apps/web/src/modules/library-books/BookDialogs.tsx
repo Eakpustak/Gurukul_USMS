@@ -19,7 +19,17 @@ import {
   type LibraryTitleInput,
   type PhotoUpload,
 } from '@usms/shared';
-import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  toast,
+  FormActions,
+  Select,
+  DateInput,
+} from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { ScanButton } from './ScanButton';
 import { Cover, UploadCover } from './Cover';
@@ -77,14 +87,14 @@ function FormDialog(p: {
               {p.error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={p.onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={p.pending}>
               {p.submit}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -122,6 +132,14 @@ function TextField(p: {
           onChange={(e) => p.set(p.k)(e.target.value)}
         />
       )}
+    </Field>
+  );
+}
+
+function AcquiredOn(p: { v: Text; set: (k: string) => (x: string) => void; errors: Errors }) {
+  return (
+    <Field label="Acquired on" error={p.errors.acquiredOn}>
+      {(f) => <DateInput {...f} value={p.v.acquiredOn ?? ''} onChange={p.set('acquiredOn')} />}
     </Field>
   );
 }
@@ -298,21 +316,16 @@ function CopyFields({
           {...f}
           errors={{ ...errors, price: errors.pricePaise ?? '' }}
         />
-        <TextField k="acquiredOn" label="Acquired on" type="date" {...f} />
+        <AcquiredOn {...f} />
         <Field label="Source" error={errors.source}>
           {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={v.source}
-              onChange={(e) => set('source')(e.target.value)}
-            >
+            <Select {...p} value={v.source} onChange={(e) => set('source')(e.target.value)}>
               {LIBRARY_COPY_SOURCES.map((s) => (
                 <option key={s} value={s}>
                   {LIBRARY_COPY_SOURCE_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </div>
@@ -587,21 +600,16 @@ export function EditCopyDialog({
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField k="shelf" label="Shelf" max={40} autoFocus {...f} />
         <TextField k="price" label="Price (₹)" inputMode="decimal" {...f} />
-        <TextField k="acquiredOn" label="Acquired on" type="date" {...f} />
+        <AcquiredOn {...f} />
         <Field label="Source">
           {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={v.source}
-              onChange={(e) => set('source')(e.target.value)}
-            >
+            <Select {...p} value={v.source} onChange={(e) => set('source')(e.target.value)}>
               {LIBRARY_COPY_SOURCES.map((s) => (
                 <option key={s} value={s}>
                   {LIBRARY_COPY_SOURCE_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <TextField

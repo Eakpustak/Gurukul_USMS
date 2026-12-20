@@ -8,9 +8,10 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   PageHeader,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useHostelActions, useHostelSetup, useStays } from '../api';
@@ -155,23 +156,18 @@ function MoveDialog({ s, onClose }: { s: HostelStay; onClose: () => void }) {
     >
       <Field label="New bed" error={err.bedId}>
         {(p) => (
-          <select
-            {...p}
-            className={inputClass}
-            value={bedId}
-            onChange={(e) => setBedId(e.target.value)}
-          >
+          <Select {...p} value={bedId} onChange={(e) => setBedId(e.target.value)}>
             <option value="">Choose a free bed</option>
             {free.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.label}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="First night on the new bed" error={err.from}>
-        {(p) => <Input {...p} type="date" value={from} onChange={(e) => setFrom(e.target.value)} />}
+        {(p) => <DateInput {...p} value={from} onChange={(iso) => setFrom(iso)} />}
       </Field>
     </Shell>
   );
@@ -208,9 +204,7 @@ function EndDialog({ s, onClose }: { s: HostelStay; onClose: () => void }) {
       }
     >
       <Field label="Last night" error={err.endsOn}>
-        {(p) => (
-          <Input {...p} type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
-        )}
+        {(p) => <DateInput {...p} value={endsOn} onChange={(iso) => setEndsOn(iso)} />}
       </Field>
       <Field label="Why?" hint="e.g. Became a day scholar" error={err.reason}>
         {(p) => <Input {...p} value={reason} onChange={(e) => setReason(e.target.value)} />}

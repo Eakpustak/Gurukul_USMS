@@ -23,9 +23,11 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   PageHeader,
+  FormActions,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { fieldErrors } from '../errors';
 import { formatDate } from '../../../lib/format';
@@ -260,14 +262,14 @@ export function Shell({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={busy}>
               {submit}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -331,18 +333,13 @@ function BlockDialog({ onClose }: { onClose: () => void }) {
       </Field>
       <Field label="For">
         {(p) => (
-          <select
-            {...p}
-            className={inputClass}
-            value={kind}
-            onChange={(e) => setKind(e.target.value as HostelBlockKind)}
-          >
+          <Select {...p} value={kind} onChange={(e) => setKind(e.target.value as HostelBlockKind)}>
             {HOSTEL_BLOCK_KINDS.map((k) => (
               <option key={k} value={k}>
                 {HOSTEL_BLOCK_KIND_LABEL[k]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
     </Shell>
@@ -412,9 +409,8 @@ function RoomDialog({
       </div>
       <Field label="Room type" error={err.roomTypeId}>
         {(p) => (
-          <select
+          <Select
             {...p}
-            className={inputClass}
             value={v.roomTypeId}
             onChange={(e) => setV({ ...v, roomTypeId: e.target.value })}
           >
@@ -423,7 +419,7 @@ function RoomDialog({
                 {t.name}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <Field label="Beds" error={err.beds}>
@@ -533,14 +529,7 @@ function GiveBedDialog({
     >
       <StudentPicker value={student} onChange={setStudent} error={err.studentId} />
       <Field label="First night" error={err.startsOn}>
-        {(p) => (
-          <Input
-            {...p}
-            type="date"
-            value={startsOn}
-            onChange={(e) => setStartsOn(e.target.value)}
-          />
-        )}
+        {(p) => <DateInput {...p} value={startsOn} onChange={(iso) => setStartsOn(iso)} />}
       </Field>
     </Shell>
   );

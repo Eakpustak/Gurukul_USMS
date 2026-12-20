@@ -17,9 +17,9 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   PageHeader,
+  Select,
 } from '@usms/ui';
 import { useHostelActions, useOutings } from '../api';
 import { fieldErrors } from '../errors';
@@ -219,9 +219,8 @@ export function OutingFields({
     <>
       <Field label={t('Kind')}>
         {(p) => (
-          <select
+          <Select
             {...p}
-            className={inputClass}
             value={v.kind}
             onChange={(e) => setV({ ...v, kind: e.target.value as HostelOutingKind })}
           >
@@ -230,7 +229,7 @@ export function OutingFields({
                 {t(HOSTEL_OUTING_KIND_LABEL[k])}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
       <div className="grid grid-cols-2 gap-3">
@@ -295,18 +294,13 @@ function HandOverDialog({ o, onClose }: { o: HostelOuting; onClose: () => void }
     >
       <Field label="Taken by">
         {(p) => (
-          <select
-            {...p}
-            className={inputClass}
-            value={who}
-            onChange={(e) => setWho(e.target.value)}
-          >
+          <Select {...p} value={who} onChange={(e) => setWho(e.target.value)}>
             {o.pickup.map((x) => (
               <option key={x} value={x}>
                 {x}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </Field>
     </Shell>

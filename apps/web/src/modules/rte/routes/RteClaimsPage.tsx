@@ -22,8 +22,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  Select,
+  FormActions,
+  DateInput,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -106,9 +108,9 @@ export default function RteClaimsPage() {
             </dl>
             <Field label="Year">
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={cn(inputClass, 'w-40')}
+                  className="w-40"
                   value={d.year!.id}
                   onChange={(e) => setYearId(e.target.value)}
                 >
@@ -117,7 +119,7 @@ export default function RteClaimsPage() {
                       {y.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           </div>
@@ -291,7 +293,6 @@ function RatesDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-md"
         title={`State’s rate per child, ${list.year!.label}`}
         description="What the state pays back for each RTE child this year, as notified by your state. A class with its own rate uses that; the rest use the year’s rate. New claims use these; claims already made keep their amounts."
@@ -343,14 +344,14 @@ function RatesDialog({
               </tbody>
             </table>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.rates.isPending}>
               Save
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -409,14 +410,14 @@ function NewClaimDialog({
               />
             )}
           </Field>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.create.isPending}>
               Start claim
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -443,7 +444,6 @@ function ClaimSheet({ id, onClose }: { id: string | null; onClose: () => void })
   return (
     <Dialog open={!!id} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={c ? `${c.number} · ${c.name}` : 'Claim'}
         description={c ? `RTE reimbursement for ${c.yearLabel}` : undefined}
@@ -708,12 +708,11 @@ function PaymentForm({ claim }: { claim: RteClaim }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Received on" error={errors.receivedOn}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
               value={f.on}
-              onChange={(e) => setF((x) => ({ ...x, on: e.target.value }))}
+              onChange={(iso) => setF((x) => ({ ...x, on: iso }))}
             />
           )}
         </Field>
@@ -797,29 +796,21 @@ function SendDialog({
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Field label="Sent on" error={errors.submittedOn}>
-            {(p) => (
-              <Input
-                {...p}
-                type="date"
-                max={todayIst()}
-                value={on}
-                onChange={(e) => setOn(e.target.value)}
-              />
-            )}
+            {(p) => <DateInput {...p} max={todayIst()} value={on} onChange={(iso) => setOn(iso)} />}
           </Field>
           <Field label="Portal reference" hint="Optional" error={errors.reference}>
             {(p) => (
               <Input {...p} maxLength={60} value={ref} onChange={(e) => setRef(e.target.value)} />
             )}
           </Field>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.submit.isPending}>
               Mark as sent
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -902,7 +893,7 @@ function ReasonDialog({
               />
             )}
           </Field>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Back
             </Button>
@@ -913,7 +904,7 @@ function ReasonDialog({
             >
               {t.button}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

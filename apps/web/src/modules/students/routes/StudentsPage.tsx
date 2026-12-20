@@ -28,6 +28,7 @@ import {
   ErrorState,
   inputClass,
   Skeleton,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -198,11 +199,11 @@ export default function StudentsPage() {
             <div className="grid grid-cols-3 gap-2 lg:flex">
               {own ? (
                 own.length > 1 ? (
-                  <select
+                  <Select
                     aria-label="Section"
                     value={sectionId}
                     onChange={(e) => setSectionId(e.target.value)}
-                    className={cn(inputClass, 'col-span-2 h-9 lg:w-44')}
+                    className="col-span-2 h-9 lg:w-44"
                   >
                     <option value="">All my sections</option>
                     {own.map((x) => (
@@ -210,18 +211,18 @@ export default function StudentsPage() {
                         {x.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : null
               ) : (
                 <>
-                  <select
+                  <Select
                     aria-label="Class"
                     value={classId}
                     onChange={(e) => {
                       setClassId(e.target.value);
                       setSectionId('');
                     }}
-                    className={cn(inputClass, 'h-9 lg:w-44')}
+                    className="h-9 lg:w-44"
                   >
                     <option value="">All classes</option>
                     {classes.data?.data.map((c) => (
@@ -229,13 +230,13 @@ export default function StudentsPage() {
                         {c.label}
                       </option>
                     ))}
-                  </select>
-                  <select
+                  </Select>
+                  <Select
                     aria-label="Section"
                     value={sectionId}
                     disabled={!classId}
                     onChange={(e) => setSectionId(e.target.value)}
-                    className={cn(inputClass, 'h-9 lg:w-32')}
+                    className="h-9 lg:w-32"
                   >
                     <option value="">All sections</option>
                     {sections.map((s) => (
@@ -243,14 +244,14 @@ export default function StudentsPage() {
                         Section {s.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </>
               )}
-              <select
+              <Select
                 aria-label="Status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as Status)}
-                className={cn(inputClass, 'h-9 lg:w-32')}
+                className="h-9 lg:w-32"
               >
                 {STUDENT_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -258,7 +259,7 @@ export default function StudentsPage() {
                   </option>
                 ))}
                 <option value="all">Everyone</option>
-              </select>
+              </Select>
             </div>
             {filtered ? (
               <Button

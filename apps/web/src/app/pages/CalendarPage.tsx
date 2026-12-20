@@ -17,7 +17,6 @@ import {
   type WorkingWeek,
 } from '@usms/shared';
 import {
-  cn,
   Badge,
   Button,
   Card,
@@ -27,9 +26,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
+  Select,
+  FormActions,
+  DateInput,
 } from '@usms/ui';
 import { api, unwrap } from '../../lib/api';
 import { useBootstrap, useCan } from '../../lib/bootstrap';
@@ -131,13 +132,13 @@ export function CalendarPage() {
         </div>
         {yearList.length > 1 ? (
           <div className="w-44 shrink-0">
-            <select
+            <Select
               aria-label="Academic year"
               value={yearId ?? ''}
               onChange={(e) =>
                 void navigate({ to: CAL, search: { year: e.target.value } as never, replace: true })
               }
-              className={cn(inputClass, 'h-9')}
+              className="h-9"
             >
               {yearList.map((y) => (
                 <option key={y.id} value={y.id}>
@@ -145,7 +146,7 @@ export function CalendarPage() {
                   {y.isCurrent ? ' (current)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         ) : null}
       </header>
@@ -282,7 +283,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
                         type="button"
                         aria-pressed={on}
                         onClick={() => setW({ ...w, offSaturdays: toggle(w.offSaturdays, n) })}
-                        className={`min-h-9 rounded-full border px-3 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
+                        className={`min-h-9 rounded-full border touch:min-h-11 px-3 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus ${
                           on
                             ? 'border-brand/40 bg-brand/10 text-brand-text'
                             : 'border-border text-muted hover:text-text'
@@ -297,7 +298,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
             ) : null}
             <p className="text-sm">{weekSummary(w)}</p>
             {dirty ? (
-              <div className="flex justify-end gap-2">
+              <FormActions>
                 <Button variant="ghost" onClick={() => setW(c.week)}>
                   Undo
                 </Button>
@@ -313,7 +314,7 @@ function WeekCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
                 >
                   Save week
                 </Button>
-              </div>
+              </FormActions>
             ) : null}
           </>
         ) : (
@@ -417,13 +418,12 @@ function TermsCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
               <div className="hidden sm:block">
                 <Field label="From">
                   {(p) => (
-                    <Input
+                    <DateInput
                       {...p}
-                      type="date"
                       min={c.year.startDate}
                       max={c.year.endDate}
                       value={r.startDate}
-                      onChange={(e) => set(i, { startDate: e.target.value })}
+                      onChange={(iso) => set(i, { startDate: iso })}
                       required
                     />
                   )}
@@ -432,13 +432,12 @@ function TermsCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
               <div className="hidden sm:block">
                 <Field label="To">
                   {(p) => (
-                    <Input
+                    <DateInput
                       {...p}
-                      type="date"
                       min={r.startDate || c.year.startDate}
                       max={c.year.endDate}
                       value={r.endDate}
-                      onChange={(e) => set(i, { endDate: e.target.value })}
+                      onChange={(iso) => set(i, { endDate: iso })}
                       required
                     />
                   )}
@@ -455,24 +454,22 @@ function TermsCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
               </Button>
               {/* Phones: dates on their own row. */}
               <div className="col-span-2 grid grid-cols-2 gap-2 sm:hidden">
-                <Input
-                  type="date"
+                <DateInput
                   aria-label={`${r.name} from`}
                   value={r.startDate}
-                  onChange={(e) => set(i, { startDate: e.target.value })}
+                  onChange={(iso) => set(i, { startDate: iso })}
                   required
                 />
-                <Input
-                  type="date"
+                <DateInput
                   aria-label={`${r.name} to`}
                   value={r.endDate}
-                  onChange={(e) => set(i, { endDate: e.target.value })}
+                  onChange={(iso) => set(i, { endDate: iso })}
                   required
                 />
               </div>
             </div>
           ))}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <FormActions className="items-center justify-between">
             <Button
               type="button"
               size="sm"
@@ -490,7 +487,7 @@ function TermsCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
                 Save terms
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       )}
     </Card>
@@ -578,10 +575,12 @@ function HolidaysCard({ c, canManage }: { c: Calendar; canManage: boolean }) {
               <ul className="divide-y divide-border">
                 {list.map((h) => (
                   <li key={h.id} className="flex items-center gap-3 px-5 py-2.5 text-sm">
-                    <span className="w-28 shrink-0 tabular text-muted">
-                      {rangeLabel(h.startDate, h.endDate)}
+                    <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:gap-3">
+                      <span className="shrink-0 tabular text-muted sm:w-28">
+                        {rangeLabel(h.startDate, h.endDate)}
+                      </span>
+                      <span className="min-w-0 font-medium sm:truncate">{h.title}</span>
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">{h.title}</span>
                     <Badge tone={h.type === 'national' ? 'brand' : 'outline'}>
                       {HOLIDAY_TYPE_LABEL[h.type]}
                     </Badge>
@@ -735,44 +734,42 @@ function HolidayDialog({
           <div className="grid grid-cols-2 gap-3">
             <Field label="From">
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={c.year.startDate}
                   max={c.year.endDate}
                   value={f.startDate}
-                  onChange={(e) => setF({ ...f, startDate: e.target.value })}
+                  onChange={(iso) => setF({ ...f, startDate: iso })}
                   required
                 />
               )}
             </Field>
             <Field label="To" hint="Optional">
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={f.startDate || c.year.startDate}
                   max={c.year.endDate}
                   value={f.endDate}
-                  onChange={(e) => setF({ ...f, endDate: e.target.value })}
+                  onChange={(iso) => setF({ ...f, endDate: iso })}
                 />
               )}
             </Field>
           </div>
           <Field label="Type">
             {(p) => (
-              <select
+              <Select
                 {...p}
                 value={f.type}
                 onChange={(e) => setF({ ...f, type: e.target.value as HolidayType })}
-                className={cn(inputClass, 'h-9')}
+                className="h-9"
               >
                 {HOLIDAY_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {HOLIDAY_TYPE_LABEL[t]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <p className="text-sm text-muted" aria-live="polite">
@@ -787,14 +784,14 @@ function HolidayDialog({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               {holiday ? 'Save holiday' : 'Add holiday'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

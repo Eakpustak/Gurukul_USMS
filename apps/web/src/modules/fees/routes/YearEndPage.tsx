@@ -6,14 +6,13 @@ import {
   Badge,
   Button,
   Card,
-  cn,
   Dialog,
   DialogContent,
   EmptyState,
   ErrorState,
-  inputClass,
   Skeleton,
   toast,
+  Select,
 } from '@usms/ui';
 import { formatDate } from '../../../lib/format';
 import { useCarryForward, useCarryPreview } from '../api';
@@ -158,17 +157,13 @@ function YearSelect({
   return (
     <label className="flex flex-col gap-1 text-sm">
       <span className="text-muted">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={cn(inputClass, 'h-9 min-w-36')}
-      >
+      <Select value={value} onChange={(e) => onChange(e.target.value)} className="h-9 min-w-36">
         {years.map((y) => (
           <option key={y.id} value={y.id}>
             {y.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

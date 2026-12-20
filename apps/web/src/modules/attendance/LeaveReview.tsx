@@ -47,7 +47,7 @@ export default function LeaveReview() {
             aria-selected={status === s}
             onClick={() => setStatus(s)}
             className={cn(
-              'min-h-10 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus',
+              'min-h-10 rounded-full border touch:min-h-11 px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus',
               status === s
                 ? 'border-brand bg-brand/10 font-medium text-text'
                 : 'border-border text-muted hover:text-text',

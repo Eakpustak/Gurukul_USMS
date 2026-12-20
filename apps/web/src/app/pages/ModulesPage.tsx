@@ -244,7 +244,6 @@ export function ModulesPage() {
       <Dialog open={confirmOff !== null} onOpenChange={(o) => !o && setConfirmOff(null)}>
         {confirmOff ? (
           <DialogContent
-            variant="sheet"
             title={`Turn off ${confirmOff.name}?`}
             description={`This hides ${impactText(confirmOff)} for everyone. Nothing is deleted, and turning it back on restores everything.`}
             footer={

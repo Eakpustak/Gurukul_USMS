@@ -16,6 +16,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useDeleteResult, useResults, useSaveResult } from '../api';
@@ -58,10 +60,10 @@ export default function ResultsPage() {
           {d && d.years.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Academic year</span>
-              <select
+              <Select
                 value={d.year?.id ?? ''}
                 onChange={(e) => setYearId(e.target.value)}
-                className={cn(inputClass, 'h-9 min-w-36')}
+                className="h-9 min-w-36"
               >
                 {d.years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -69,7 +71,7 @@ export default function ResultsPage() {
                     {y.isCurrent ? ' (current)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
           {d?.canManage && d.year && d.exams.length ? (
@@ -278,7 +280,6 @@ function ResultEditor({
   return (
     <Dialog open onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-2xl"
         title={result ? `Change ${result.name}` : 'Add a result'}
         description="Each part is one exam, or several averaged (or the best N per subject). Weights add up to 100 %."
@@ -397,14 +398,14 @@ function ResultEditor({
             </div>
           </fieldset>
 
-          <div className="flex justify-end gap-2 border-t border-border pt-3">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               {result ? 'Save result' : 'Add result'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -5,7 +5,7 @@ import {
   ATTENDANCE_STATUS_SHORT,
   type AttendanceCounts,
 } from '@usms/shared';
-import { Badge, Button, Card, cn, ErrorState, inputClass, Skeleton } from '@usms/ui';
+import { Badge, Button, Card, cn, ErrorState, Skeleton, Select } from '@usms/ui';
 import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
 import { useStudentYear } from './api';
@@ -61,17 +61,17 @@ export default function StudentYearPanel({ studentId }: StudentPanelProps) {
         {r.years.length > 1 ? (
           <label className="flex items-center gap-2 text-sm">
             <span className="sr-only">Academic year</span>
-            <select
+            <Select
               value={r.year.id}
               onChange={(e) => setYearId(e.target.value)}
-              className={cn(inputClass, 'h-8 w-auto py-0')}
+              className="h-8 w-auto py-0"
             >
               {r.years.map((y) => (
                 <option key={y.id} value={y.id}>
                   {y.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : (
           <span className="text-sm text-muted">{r.year.label}</span>

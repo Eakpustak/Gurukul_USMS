@@ -11,6 +11,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { useCan } from '../../lib/bootstrap';
 import { openPdf } from '../../lib/documents';
@@ -200,12 +202,12 @@ function CoschDialog({
                       const k = key(r.studentId, a.id);
                       return (
                         <td key={a.id} className="p-2">
-                          <select
+                          <Select
                             aria-label={`${a.name}: ${r.name}`}
                             disabled={readOnly}
                             value={val[k] ?? ''}
                             onChange={(e) => setVal((v) => ({ ...v, [k]: e.target.value }))}
-                            className={cn(inputClass, 'h-9 w-24')}
+                            className="h-9 w-24"
                           >
                             <option value="">—</option>
                             {a.grades.map((g) => (
@@ -213,7 +215,7 @@ function CoschDialog({
                                 {g.meaning ? `${g.grade} · ${g.meaning}` : g.grade}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         </td>
                       );
                     })}
@@ -222,7 +224,7 @@ function CoschDialog({
               </tbody>
             </table>
           </div>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               {readOnly ? 'Close' : 'Cancel'}
             </Button>
@@ -231,7 +233,7 @@ function CoschDialog({
                 Save grades
               </Button>
             ) : null}
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -331,7 +333,7 @@ function RemarksDialog({
               );
             })}
           </ol>
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               {readOnly ? 'Close' : 'Cancel'}
             </Button>
@@ -340,7 +342,7 @@ function RemarksDialog({
                 Save remarks
               </Button>
             ) : null}
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

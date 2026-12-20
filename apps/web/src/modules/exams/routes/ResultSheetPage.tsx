@@ -21,6 +21,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -82,7 +84,7 @@ export default function ResultSheetPage() {
             {q.data.sections.length ? (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-muted">Section</span>
-                <select
+                <Select
                   value={q.data.section?.id ?? ''}
                   onChange={(e) =>
                     void navigate({
@@ -92,14 +94,14 @@ export default function ResultSheetPage() {
                       replace: true,
                     })
                   }
-                  className={cn(inputClass, 'h-9 min-w-48')}
+                  className="h-9 min-w-48"
                 >
                   {q.data.sections.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.classLabel} {s.sectionName}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : null}
           </header>
@@ -207,7 +209,7 @@ function Sheet({ sheet }: { sheet: ResultSheet }) {
                 <tr key={r.studentId} className="border-t border-border">
                   <th
                     scope="row"
-                    className="sticky left-0 bg-surface px-3 py-2 text-left font-normal"
+                    className="sticky left-0 bg-surface-1 px-3 py-2 text-left font-normal"
                   >
                     <span className="flex items-baseline gap-2">
                       <span className="w-6 text-right text-muted tabular-nums">
@@ -391,14 +393,14 @@ function PublishBar({ sheet }: { sheet: ResultSheet }) {
                 />
               )}
             </Field>
-            <div className="flex justify-end gap-2">
+            <FormActions>
               <Button type="button" variant="ghost" onClick={() => setAsking(false)}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" loading={act.isPending}>
                 Unpublish
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

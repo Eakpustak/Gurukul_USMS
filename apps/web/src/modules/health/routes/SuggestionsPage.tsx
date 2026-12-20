@@ -18,6 +18,7 @@ import {
   Input,
   Skeleton,
   toast,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatIst } from '../../../lib/format';
@@ -232,17 +233,17 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
                       />
                     )}
                   </Field>
-                  <div className="flex justify-end gap-2">
+                  <FormActions>
                     <Button type="button" variant="outline" onClick={() => setDeclining(false)}>
                       Back
                     </Button>
                     <Button type="submit" variant="destructive" loading={act.decline.isPending}>
                       <X aria-hidden /> Decline
                     </Button>
-                  </div>
+                  </FormActions>
                 </form>
               ) : (
-                <div className="flex justify-end gap-2">
+                <FormActions>
                   <Button variant="outline" onClick={() => setDeclining(true)}>
                     <X aria-hidden /> Decline
                   </Button>
@@ -251,7 +252,7 @@ function Review({ id, onClose }: { id: string; onClose: () => void }) {
                       <Check aria-hidden /> Accept changes
                     </Button>
                   ) : null}
-                </div>
+                </FormActions>
               )
             ) : null}
           </div>

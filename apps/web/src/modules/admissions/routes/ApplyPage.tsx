@@ -22,6 +22,8 @@ import {
   Skeleton,
   ThemeSwitch,
   inputClass,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import { ApiError, api, unwrap } from '../../../lib/api';
 import { openCheckout } from '../../../lib/checkout';
@@ -365,12 +367,7 @@ export default function ApplyPage() {
                 <h2 className="font-medium">Child</h2>
                 <Field label="Class" error={errors.classId}>
                   {(p) => (
-                    <select
-                      {...p}
-                      className={inputClass}
-                      value={f.classId}
-                      onChange={set('classId')}
-                    >
+                    <Select {...p} value={f.classId} onChange={set('classId')}>
                       <option value="">Choose…</option>
                       {form.data.classes.map((c) => (
                         <option key={c.id} value={c.id}>
@@ -378,7 +375,7 @@ export default function ApplyPage() {
                           {c.formFeePaise ? ` · form fee ${formatPaise(c.formFeePaise)}` : ''}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </Field>
                 {chosen?.formFeePaise ? (
@@ -410,23 +407,24 @@ export default function ApplyPage() {
                     )}
                   </Field>
                   <Field label="Date of birth" error={errors.dob}>
-                    {(p) => <Input {...p} type="date" value={f.dob} onChange={set('dob')} />}
+                    {(p) => (
+                      <DateInput
+                        {...p}
+                        value={f.dob}
+                        onChange={(value) => set('dob')({ target: { value } })}
+                      />
+                    )}
                   </Field>
                   <Field label="Gender" error={errors.gender}>
                     {(p) => (
-                      <select
-                        {...p}
-                        className={inputClass}
-                        value={f.gender}
-                        onChange={set('gender')}
-                      >
+                      <Select {...p} value={f.gender} onChange={set('gender')}>
                         <option value="">Choose…</option>
                         {Object.entries(GENDER_LABEL).map(([k, v]) => (
                           <option key={k} value={k}>
                             {v}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </Field>
                 </div>
@@ -452,19 +450,14 @@ export default function ApplyPage() {
                   </Field>
                   <Field label="Relation to the child" error={errors.guardianRelation}>
                     {(p) => (
-                      <select
-                        {...p}
-                        className={inputClass}
-                        value={f.guardianRelation}
-                        onChange={set('guardianRelation')}
-                      >
+                      <Select {...p} value={f.guardianRelation} onChange={set('guardianRelation')}>
                         <option value="">Choose…</option>
                         {RELATIONS.map((r) => (
                           <option key={r} value={r}>
                             {RELATION_LABEL[r]}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     )}
                   </Field>
                   <Field label="Email" hint="Optional" error={errors.guardianEmail}>

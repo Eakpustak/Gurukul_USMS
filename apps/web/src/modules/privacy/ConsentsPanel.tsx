@@ -14,10 +14,10 @@ import {
   DialogContent,
   ErrorState,
   Field,
-  Input,
   Skeleton,
-  inputClass,
   toast,
+  Select,
+  DateInput,
 } from '@usms/ui';
 import type { StudentPanelProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -146,28 +146,22 @@ function PaperDialog({ d, onClose }: { d: StudentConsents; onClose: () => void }
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Signed by">
               {(p) => (
-                <select
-                  {...p}
-                  className={inputClass}
-                  value={guardianId}
-                  onChange={(e) => setGuardianId(e.target.value)}
-                >
+                <Select {...p} value={guardianId} onChange={(e) => setGuardianId(e.target.value)}>
                   {d.guardians.map((g) => (
                     <option key={g.id} value={g.id}>
                       {g.name} ({g.relation})
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Date on the form">
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   max={todayIst()}
                   value={signedOn}
-                  onChange={(e) => setSignedOn(e.target.value)}
+                  onChange={(iso) => setSignedOn(iso)}
                 />
               )}
             </Field>

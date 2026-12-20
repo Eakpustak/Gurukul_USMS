@@ -23,8 +23,10 @@ import {
   Input,
   RequestIdChip,
   Skeleton,
-  inputClass,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { InvoiceDetailsCard } from './InvoiceDetailsCard';
@@ -531,9 +533,8 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
       <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
         <Field label="Package" error={err('packageId')}>
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               value={packageId}
               onChange={(e) => {
                 setPackageId(e.target.value);
@@ -547,7 +548,7 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
                   {o.status === 'archived' ? ' (archived)' : ''}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field
@@ -661,20 +662,12 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
 
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Billing starts on" error={err('billingStartsOn')}>
-          {(p) => (
-            <Input
-              {...p}
-              type="date"
-              value={startsOn}
-              onChange={(e) => setStartsOn(e.target.value)}
-            />
-          )}
+          {(p) => <DateInput {...p} value={startsOn} onChange={(iso) => setStartsOn(iso)} />}
         </Field>
         <Field label="Students counted on (day)" error={err('countDay')}>
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               value={countDay || ''}
               onChange={(e) => setCountDay(Number(e.target.value))}
             >
@@ -684,14 +677,13 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
                   {i + 1}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field label="Month">
           {(p) => (
-            <select
+            <Select
               {...p}
-              className={inputClass}
               value={countMonth || ''}
               onChange={(e) => {
                 const m = Number(e.target.value);
@@ -705,7 +697,7 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </div>
@@ -739,19 +731,14 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
           </Field>
           <Field label="State" hint="Decides CGST + SGST or IGST" error={err('billTo.stateCode')}>
             {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={billState}
-                onChange={(e) => setBillState(e.target.value)}
-              >
+              <Select {...p} value={billState} onChange={(e) => setBillState(e.target.value)}>
                 <option value="">Choose…</option>
                 {Object.entries(GST_STATES).map(([code, name]) => (
                   <option key={code} value={code}>
                     {name}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         </div>
@@ -773,7 +760,7 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
 
       <Problem error={formError ?? remove.error} />
 
-      <div className="flex flex-wrap justify-between gap-2">
+      <FormActions className="justify-between">
         {plan ? (
           confirmRemove ? (
             <div className="flex items-center gap-2">
@@ -813,7 +800,7 @@ function PlanForm({ school, onClose }: { school: PlatformSchool; onClose: () => 
             Save plan
           </Button>
         </div>
-      </div>
+      </FormActions>
     </form>
   );
 }

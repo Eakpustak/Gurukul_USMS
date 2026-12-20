@@ -19,6 +19,7 @@ import {
   inputClass,
   Skeleton,
   toast,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useClassOptions, usePromote, usePromotionPreview, useYears } from '../api';
@@ -109,7 +110,7 @@ export default function PromotePage() {
             <label className="flex flex-col gap-1.5 text-[0.929rem] font-medium">
               From {thisYear.label}
               <span className="flex gap-2">
-                <select
+                <Select
                   aria-label="Class"
                   value={classId}
                   onChange={(e) => {
@@ -117,7 +118,7 @@ export default function PromotePage() {
                     const c = current.data?.data.find((x) => x.id === e.target.value);
                     setSectionId(c?.sections.length === 1 ? c.sections[0]!.id : '');
                   }}
-                  className={cn(inputClass, 'w-48 font-normal')}
+                  className="w-48 font-normal"
                 >
                   <option value="">Choose class…</option>
                   {current.data?.data.map((c) => (
@@ -125,13 +126,13 @@ export default function PromotePage() {
                       {c.label}
                     </option>
                   ))}
-                </select>
-                <select
+                </Select>
+                <Select
                   aria-label="Section"
                   value={sectionId}
                   disabled={!cls}
                   onChange={(e) => setSectionId(e.target.value)}
-                  className={cn(inputClass, 'w-28 font-normal')}
+                  className="w-28 font-normal"
                 >
                   <option value="">Section…</option>
                   {cls?.sections.map((s) => (
@@ -139,23 +140,23 @@ export default function PromotePage() {
                       {s.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </span>
             </label>
             <ArrowRight className="mb-2.5 hidden size-4 text-muted sm:block" aria-hidden />
             <label className="flex flex-col gap-1.5 text-[0.929rem] font-medium">
               Into
-              <select
+              <Select
                 value={toYearId}
                 onChange={(e) => setToYearId(e.target.value)}
-                className={cn(inputClass, 'w-36 font-normal')}
+                className="w-36 font-normal"
               >
                 {later.map((y) => (
                   <option key={y.id} value={y.id}>
                     {y.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </Card>
           {sectionId && toYearId ? (
@@ -457,7 +458,7 @@ function Row({
       ) : (
         <>
           <td className="px-2 py-2">
-            <select
+            <Select
               aria-label={`Next step for ${s.name}`}
               value={plan.action}
               disabled={off}
@@ -474,18 +475,18 @@ function Row({
                   sectionId: '',
                 });
               }}
-              className={cn(inputClass, 'h-9 w-40')}
+              className="h-9 w-40"
             >
               {PROMOTION_ACTIONS.map((a) => (
                 <option key={a} value={a} disabled={a === 'detain' && !p.repeatClassId}>
                   {PROMOTION_ACTION_LABEL[a]}
                 </option>
               ))}
-            </select>
+            </Select>
           </td>
           <td className="px-2 py-2">
             {needsSection(plan.action) ? (
-              <select
+              <Select
                 aria-label={`Class for ${s.name}`}
                 value={plan.classId}
                 disabled={off}
@@ -508,14 +509,14 @@ function Row({
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : (
               <span className="text-muted">—</span>
             )}
           </td>
           <td className="px-2 py-2">
             {needsSection(plan.action) ? (
-              <select
+              <Select
                 aria-label={`Section for ${s.name}`}
                 value={plan.sectionId}
                 disabled={off || !target}
@@ -532,7 +533,7 @@ function Row({
                     {x.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             ) : (
               <span className="text-muted">—</span>
             )}

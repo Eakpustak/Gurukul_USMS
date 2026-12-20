@@ -24,9 +24,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -106,10 +108,10 @@ export default function InstallmentsPage() {
           {p && p.years.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Academic year</span>
-              <select
+              <Select
                 value={p.year?.id ?? ''}
                 onChange={(e) => setYearId(e.target.value)}
-                className={cn(inputClass, 'h-9 min-w-36')}
+                className="h-9 min-w-36"
               >
                 {p.years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -117,7 +119,7 @@ export default function InstallmentsPage() {
                     {y.isCurrent ? ' (current)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
           <Button asChild variant="outline" size="sm">
@@ -344,18 +346,13 @@ function QuickSetup({ plan, onAddOne }: { plan: FeePlan; onAddOne: () => void })
       <div className="grid gap-4 sm:grid-cols-[1fr_10rem_auto] sm:items-end">
         <Field label="Collect">
           {(f) => (
-            <select
-              {...f}
-              value={every}
-              onChange={(e) => setEvery(e.target.value as FeePlanEvery)}
-              className={inputClass}
-            >
+            <Select {...f} value={every} onChange={(e) => setEvery(e.target.value as FeePlanEvery)}>
               {FEE_PLAN_EVERY.map((v) => (
                 <option key={v} value={v}>
                   {EVERY_LABEL[v]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field label="Due on day" error={error ?? undefined}>
@@ -616,7 +613,6 @@ function InstallmentDialog({
   return (
     <Dialog open={installment !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={existing ? `Edit ${existing.name}` : `Add an installment · ${year.label}`}
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
@@ -638,13 +634,12 @@ function InstallmentDialog({
             error={errors.dueOn}
           >
             {(f) => (
-              <Input
+              <DateInput
                 {...f}
-                type="date"
                 min={min}
                 max={year.endDate}
                 value={dueOn}
-                onChange={(e) => setDueOn(e.target.value)}
+                onChange={(iso) => setDueOn(iso)}
               />
             )}
           </Field>
@@ -656,14 +651,14 @@ function InstallmentDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
               {existing ? 'Save installment' : 'Add installment'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -791,7 +786,7 @@ function HeadPlanDialog({
 
   return (
     <Dialog open={head !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" title={head ? `Place ${head.name}` : 'Place charges'}>
+      <DialogContent title={head ? `Place ${head.name}` : 'Place charges'}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <p className="text-sm text-muted">
             {head
@@ -850,14 +845,14 @@ function HeadPlanDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save plan
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

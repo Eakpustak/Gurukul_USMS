@@ -25,10 +25,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   Switch,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -103,10 +104,10 @@ export default function FeeStructurePage() {
           {s && s.years.length > 1 ? (
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">Academic year</span>
-              <select
+              <Select
                 value={s.year?.id ?? ''}
                 onChange={(e) => setYearId(e.target.value)}
-                className={cn(inputClass, 'h-9 min-w-36')}
+                className="h-9 min-w-36"
               >
                 {s.years.map((y) => (
                   <option key={y.id} value={y.id}>
@@ -114,7 +115,7 @@ export default function FeeStructurePage() {
                     {y.isCurrent ? ' (current)' : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           ) : null}
           <Button asChild variant="outline" size="sm">
@@ -454,7 +455,7 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
 
   return (
     <Dialog open={head !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" title={existing ? `Edit ${existing.name}` : 'Add a fee head'}>
+      <DialogContent title={existing ? `Edit ${existing.name}` : 'Add a fee head'}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <Field label="Name" error={errors.name}>
             {(p) => (
@@ -478,19 +479,18 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
             error={errors.frequency}
           >
             {(p) => (
-              <select
+              <Select
                 {...p}
                 value={byTransport || byHostel ? 'monthly' : frequency}
                 disabled={byTransport || byHostel}
                 onChange={(e) => setFrequency(e.target.value as FeeFrequency)}
-                className={inputClass}
               >
                 {FEE_FREQUENCIES.map((f) => (
                   <option key={f} value={f}>
                     {FEE_FREQUENCY_LABEL[f]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <label className="flex items-start justify-between gap-4 rounded-[var(--radius-input)] border border-border p-3">
@@ -549,14 +549,14 @@ function HeadDialog({ head, onClose }: { head: FeeHead | 'new' | null; onClose: 
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={create.isPending || update.isPending}>
               {existing ? 'Save fee head' : 'Add fee head'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -679,7 +679,7 @@ function ClassFeesDialog({
 
   return (
     <Dialog open={cls !== null} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" title={cls ? `Fees for ${cls.label}` : 'Class fees'}>
+      <DialogContent title={cls ? `Fees for ${cls.label}` : 'Class fees'}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           {others.length ? (
             <Field
@@ -687,14 +687,13 @@ function ClassFeesDialog({
               hint="Fills the amounts below; nothing is saved yet."
             >
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value=""
                   onChange={(e) => {
                     const from = others.find((c) => c.classId === e.target.value);
                     if (from) fill(from.items.filter((i) => rows.some((h) => h.id === i.headId)));
                   }}
-                  className={inputClass}
                 >
                   <option value="">Choose a class…</option>
                   {others.map((c) => (
@@ -702,7 +701,7 @@ function ClassFeesDialog({
                       {c.label} · {formatPaise(c.yearlyPaise)} a year
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
           ) : null}
@@ -757,14 +756,14 @@ function ClassFeesDialog({
               {formError}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Save fees
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

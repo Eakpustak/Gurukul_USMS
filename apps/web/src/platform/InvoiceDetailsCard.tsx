@@ -9,8 +9,9 @@ import {
   Input,
   RequestIdChip,
   Skeleton,
-  inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useBillingSettings, useSaveBillingSettings } from './api';
@@ -187,14 +188,14 @@ function SettingsForm({ settings, onDone }: { settings: BillingSettings; onDone:
         </Field>
         <Field label="State" error={err('stateCode')}>
           {(p) => (
-            <select {...p} className={inputClass} value={f.stateCode} onChange={set('stateCode')}>
+            <Select {...p} value={f.stateCode} onChange={set('stateCode')}>
               <option value="">Choose…</option>
               {Object.entries(GST_STATES).map(([code, name]) => (
                 <option key={code} value={code}>
                   {name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
       </div>
@@ -268,14 +269,14 @@ function SettingsForm({ settings, onDone }: { settings: BillingSettings; onDone:
           ) : null}
         </div>
       ) : null}
-      <div className="flex justify-end gap-2">
+      <FormActions>
         <Button variant="ghost" onClick={onDone}>
           Cancel
         </Button>
         <Button variant="primary" type="submit" loading={save.isPending}>
           Save
         </Button>
-      </div>
+      </FormActions>
     </form>
   );
 }

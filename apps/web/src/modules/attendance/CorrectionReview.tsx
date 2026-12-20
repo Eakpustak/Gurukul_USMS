@@ -62,7 +62,7 @@ export default function CorrectionReview() {
             aria-selected={status === t.status}
             onClick={() => setStatus(t.status)}
             className={cn(
-              'min-h-10 rounded-full border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none',
+              'min-h-10 rounded-full border touch:min-h-11 px-4 text-sm transition-colors focus-visible:outline-none focus-visible:shadow-focus motion-reduce:transition-none',
               status === t.status
                 ? 'border-brand bg-brand/10 font-medium text-text'
                 : 'border-border text-muted hover:text-text',

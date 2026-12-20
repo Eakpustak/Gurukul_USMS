@@ -1,6 +1,13 @@
 import { Dialog as RDialog } from 'radix-ui';
 import { X } from 'lucide-react';
-import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { cn } from '../lib/cn.js';
 
 export const Dialog = RDialog.Root;
@@ -13,8 +20,6 @@ interface ContentProps {
   children?: ReactNode;
   footer?: ReactNode;
   className?: string;
-  /** `sheet` slides up from the bottom on mobile (DESIGN §4). */
-  variant?: 'center' | 'sheet';
 }
 
 /** The open dialogs, oldest first, each with the element that gets the focus back. */
@@ -56,25 +61,38 @@ function Panel(props: ComponentProps<typeof RDialog.Content>) {
   );
 }
 
-export function DialogContent({
-  title,
-  description,
-  children,
-  footer,
-  className,
-  variant = 'center',
-}: ContentProps) {
+const InDialog = createContext(false);
+
+/**
+ * The buttons that end a form. In a dialog they stay in view at the bottom while a long form
+ * scrolls behind them; anywhere else they are a plain row.
+ */
+export function FormActions({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div
+      className={cn(
+        'flex flex-wrap justify-end gap-2',
+        useContext(InDialog) &&
+          'sticky -bottom-5 z-10 -mx-5 -mb-5 mt-auto border-t border-border bg-surface-1 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6 sm:px-6 sm:pb-4',
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function DialogContent({ title, description, children, footer, className }: ContentProps) {
   return (
     <RDialog.Portal>
       <RDialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
       <Panel
         className={cn(
-          'fixed z-50 flex max-h-[90dvh] w-full flex-col gap-4 overflow-y-auto bg-surface-1 p-6 shadow-pop',
+          // Phones: from the bottom edge, as tall as the form needs, up to the whole screen.
+          'fixed inset-x-0 bottom-0 z-50 flex w-full flex-col gap-4 overflow-y-auto bg-surface-1 p-5 shadow-pop',
+          'max-h-[calc(100dvh-env(safe-area-inset-top))] rounded-t-[var(--radius-dialog)] animate-rise',
+          'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[90dvh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-dialog)] sm:p-6',
           'focus-visible:outline-none',
-          variant === 'center' &&
-            'left-1/2 top-1/2 max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-dialog)] animate-rise',
-          variant === 'sheet' &&
-            'inset-x-0 bottom-0 rounded-t-[var(--radius-dialog)] animate-rise sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-dialog)]',
           className,
         )}
       >
@@ -90,17 +108,17 @@ export function DialogContent({
             )}
           </div>
           <RDialog.Close
-            className="-m-2 grid size-10 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text"
+            className="-m-2 grid size-10 shrink-0 touch:size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text"
             aria-label="Close"
           >
             <X className="size-4" />
           </RDialog.Close>
         </div>
-        {children}
+        <InDialog.Provider value>{children}</InDialog.Provider>
         {footer ? (
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            {footer}
-          </div>
+          <InDialog.Provider value>
+            <FormActions>{footer}</FormActions>
+          </InDialog.Provider>
         ) : null}
       </Panel>
     </RDialog.Portal>

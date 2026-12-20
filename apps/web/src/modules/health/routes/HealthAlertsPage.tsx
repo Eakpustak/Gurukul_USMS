@@ -1,7 +1,7 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { HeartPulse, Siren } from 'lucide-react';
 import { STUDENTS_PERMISSIONS } from '@usms/shared';
-import { Badge, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
+import { Badge, Card, EmptyState, ErrorState, Skeleton, Select } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { useHealthAlerts } from '../api';
@@ -32,8 +32,8 @@ export default function HealthAlertsPage() {
         {d && d.sections.length > 1 ? (
           <label className="flex items-center gap-2 text-sm">
             <span>Section</span>
-            <select
-              className={cn(inputClass, 'h-9 w-auto py-0')}
+            <Select
+              className="h-9 w-auto py-0"
               value={d.sectionId ?? ''}
               onChange={(e) => pick(e.target.value)}
             >
@@ -42,7 +42,7 @@ export default function HealthAlertsPage() {
                   {s.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         ) : null}
       </header>

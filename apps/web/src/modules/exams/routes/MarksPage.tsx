@@ -34,6 +34,8 @@ import {
   cn,
   inputClass,
   toast,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate, formatIst } from '../../../lib/format';
@@ -95,7 +97,7 @@ export default function MarksPage() {
             {chosen ? (
               <label className="flex flex-col gap-1 text-sm">
                 <span className="text-muted">Mark sheet</span>
-                <select
+                <Select
                   value={sheetKey(chosen)}
                   onChange={(e) =>
                     void navigate({
@@ -105,7 +107,7 @@ export default function MarksPage() {
                       replace: true,
                     })
                   }
-                  className={cn(inputClass, 'h-9 min-w-64')}
+                  className="h-9 min-w-64"
                 >
                   {groups.map(([label, list]) => (
                     <optgroup key={label} label={label}>
@@ -117,7 +119,7 @@ export default function MarksPage() {
                       ))}
                     </optgroup>
                   ))}
-                </select>
+                </Select>
               </label>
             ) : null}
           </header>
@@ -596,14 +598,14 @@ function FlowBar({ sheet, dirty }: { sheet: MarkSheet; dirty: boolean }) {
                 />
               )}
             </Field>
-            <div className="flex justify-end gap-2">
+            <FormActions>
               <Button type="button" variant="ghost" onClick={() => setAsking(null)}>
                 Cancel
               </Button>
               <Button type="submit" variant="primary" loading={act.isPending}>
                 {asking ? ACTION[asking].label : null}
               </Button>
-            </div>
+            </FormActions>
           </form>
         </DialogContent>
       </Dialog>

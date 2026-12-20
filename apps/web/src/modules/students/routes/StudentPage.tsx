@@ -46,10 +46,12 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   Spinner,
   toast,
+  Select,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { StudentPanels } from '../../../app/StudentPanels';
 import { ApiError } from '../../../lib/api';
@@ -121,7 +123,7 @@ export default function StudentPage() {
   if (q.isLoading) {
     return (
       <div className="flex flex-col gap-6">
-        <Skeleton className="h-16 w-80" />
+        <Skeleton className="h-16 w-80 max-w-full" />
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
           <Skeleton className="h-80" />
           <Skeleton className="h-80" />
@@ -565,14 +567,14 @@ function FormError({ message }: { message: string | null }) {
 
 function Footer({ onClose, busy, label }: { onClose: () => void; busy: boolean; label: string }) {
   return (
-    <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+    <FormActions>
       <Button type="button" variant="ghost" onClick={onClose}>
         Cancel
       </Button>
       <Button type="submit" variant="primary" loading={busy}>
         {label}
       </Button>
-    </div>
+    </FormActions>
   );
 }
 
@@ -648,7 +650,7 @@ function EditDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
-      <DialogContent variant="sheet" className="sm:max-w-2xl" title={`Edit ${s.name}`}>
+      <DialogContent className="sm:max-w-2xl" title={`Edit ${s.name}`}>
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-3">
             {EDIT_TEXT.slice(0, 3).map(([k, label, hint]) => (
@@ -662,52 +664,40 @@ function EditDialog({
           <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Gender" error={errors.gender}>
               {(p) => (
-                <select
-                  {...p}
-                  value={form.gender}
-                  onChange={(e) => set('gender')(e.target.value)}
-                  className={inputClass}
-                >
+                <Select {...p} value={form.gender} onChange={(e) => set('gender')(e.target.value)}>
                   {GENDERS.map((g) => (
                     <option key={g} value={g}>
                       {GENDER_LABEL[g]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Date of birth" error={errors.dob}>
               {(p) => (
-                <Input
-                  {...p}
-                  type="date"
-                  value={form.dob ?? ''}
-                  onChange={(e) => set('dob')(e.target.value)}
-                />
+                <DateInput {...p} value={form.dob ?? ''} onChange={(iso) => set('dob')(iso)} />
               )}
             </Field>
             <Field label="Blood group" error={errors.bloodGroup}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={form.bloodGroup}
                   onChange={(e) => set('bloodGroup')(e.target.value)}
-                  className={inputClass}
                 >
                   <option value="">Not set</option>
                   {BLOOD_GROUPS.map((b) => (
                     <option key={b}>{b}</option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Category" error={errors.category}>
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={form.category}
                   onChange={(e) => set('category')(e.target.value)}
-                  className={inputClass}
                 >
                   <option value="">Not set</option>
                   {CATEGORIES.map((c) => (
@@ -715,7 +705,7 @@ function EditDialog({
                       {CATEGORY_LABEL[c]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             {EDIT_TEXT.slice(3).map(([k, label, hint]) => (
@@ -727,11 +717,10 @@ function EditDialog({
             ))}
             <Field label="Admitted on" error={errors.admittedOn}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   value={form.admittedOn ?? ''}
-                  onChange={(e) => set('admittedOn')(e.target.value)}
+                  onChange={(iso) => set('admittedOn')(iso)}
                 />
               )}
             </Field>
@@ -796,7 +785,6 @@ function MoveDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={current ? 'Change section' : 'Place in a section'}
         description={`For ${classes.data?.year?.label ?? 'the current year'}. The change is recorded in the audit log.`}
       >
@@ -804,14 +792,13 @@ function MoveDialog({
           <div className="grid grid-cols-3 gap-3">
             <Field label="Class">
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={classId}
                   onChange={(e) => {
                     setClassId(e.target.value);
                     setSectionId('');
                   }}
-                  className={inputClass}
                 >
                   <option value="">Choose…</option>
                   {classes.data?.data.map((c) => (
@@ -819,17 +806,16 @@ function MoveDialog({
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Section">
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={sectionId}
                   disabled={!cls}
                   onChange={(e) => setSectionId(e.target.value)}
-                  className={inputClass}
                 >
                   <option value="">Choose…</option>
                   {cls?.sections.map((sec) => (
@@ -837,7 +823,7 @@ function MoveDialog({
                       {sec.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Roll no." hint="Optional">
@@ -998,7 +984,6 @@ function GuardianDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={guardian ? `Edit ${guardian.name}` : `Add a guardian for ${s.name}`}
         description={
           guardian?.siblings.length
@@ -1020,18 +1005,17 @@ function GuardianDialog({
             </Field>
             <Field label="Relation">
               {(p) => (
-                <select
+                <Select
                   {...p}
                   value={form.relation}
                   onChange={(e) => set('relation')(e.target.value)}
-                  className={inputClass}
                 >
                   {RELATIONS.map((r) => (
                     <option key={r} value={r}>
                       {RELATION_LABEL[r]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Mobile" error={errors.phone}>
@@ -1261,25 +1245,19 @@ function AddDocumentDialog({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         title={`Add a document for ${s.name}`}
         description="PDF, JPG or PNG, up to 5 MB."
       >
         <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-4">
           <Field label="Type">
             {(p) => (
-              <select
-                {...p}
-                value={type}
-                onChange={(e) => setType(e.target.value as DocumentType)}
-                className={inputClass}
-              >
+              <Select {...p} value={type} onChange={(e) => setType(e.target.value as DocumentType)}>
                 {DOCUMENT_TYPES.map((t) => (
                   <option key={t} value={t}>
                     {DOCUMENT_TYPE_LABEL[t]}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
           <Field label="Title" hint="Optional, e.g. TC from previous school">
@@ -1307,14 +1285,14 @@ function AddDocumentDialog({
               {error}
             </p>
           ) : null}
-          <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <FormActions>
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={add.isPending} disabled={!file}>
               Add document
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

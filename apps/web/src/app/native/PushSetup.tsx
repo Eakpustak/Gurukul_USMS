@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Dialog, DialogContent } from '@usms/ui';
+import { Button, Dialog, DialogContent, FormActions } from '@usms/ui';
 import { useAuth } from '../../lib/auth';
 import { t } from '../../lib/i18n';
 import { askForPush, followTaps, pushNotNow, pushState, startPush, stopPush } from './push';
@@ -59,7 +59,7 @@ export function PushSetup({ school, go }: { school: string; go: (path: string) =
           'Hear about school updates when the app is closed. Your phone shows only that something is new, never names or details.',
         )}
       >
-        <div className="flex justify-end gap-2">
+        <FormActions>
           <Button variant="ghost" onClick={notNow}>
             {t('Not now')}
           </Button>
@@ -74,7 +74,7 @@ export function PushSetup({ school, go }: { school: string; go: (path: string) =
           >
             {t('Turn on')}
           </Button>
-        </div>
+        </FormActions>
       </DialogContent>
     </Dialog>
   );

@@ -10,7 +10,7 @@ You need Node 24, pnpm, Java 21 and the Android SDK (Android Studio brings the l
 2. builds the shrunk release version too, unsigned, and tries the signing with a key it throws away;
 3. starts the app on an emulator: secure storage, backups off, and the school screen appears.
 
-Download **gurukul-test-app** from the run's page, unzip it and open the `.apk` on a phone. Android asks to allow installing from that source. It is called **Gurukul test** and sits beside the real app. It uses the live server, so use a demo school.
+Download **gurukul-test-app** from the run's page, unzip it and open the `.apk` on a phone. Android asks to allow installing from that source. It has the same name as the app from Google Play (`com.eakpustak.gurukul`) but another signature, so a phone holds only one of the two: uninstall one before installing the other. It uses the live server, so use a demo school.
 
 ## On a computer
 
@@ -37,8 +37,8 @@ Run `build:app` and commit what changed in `apps/web/android`. The GitHub build 
 Once, by whoever owns EakPustak's Google account. Without it everything else works.
 
 1. At `console.firebase.google.com`, create a project. Google Analytics isn't needed: leave it off.
-2. Add two Android apps: `com.eakpustak.gurukul` and `com.eakpustak.gurukul.test` (the test app). With only one of them, the other build fails.
-3. Download `google-services.json` (it covers both). In GitHub: Settings → Secrets and variables → Actions → new secret `GOOGLE_SERVICES_JSON`, with the whole file. On your own computer, put it in `apps/web/android/app/`; git ignores it.
+2. Add the Android app `com.eakpustak.gurukul`. Every build has this name; there is no separate test app.
+3. Download `google-services.json`. In GitHub: Settings → Secrets and variables → Actions → new secret `GOOGLE_SERVICES_JSON`, with the whole file. On your own computer, put it in `apps/web/android/app/`; git ignores it.
 4. Project settings → Service accounts → Generate new private key. In EakPustak's console: Services → Phone notifications → paste the whole file → Save → Check the key. Then delete the download: whoever has it can send notifications in the app's name.
 5. Install the test app, sign in, agree to notifications, close the app, and publish a notice to that person.
 

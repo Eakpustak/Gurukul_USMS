@@ -38,10 +38,6 @@ android {
         }
     }
     buildTypes {
-        debug {
-            // Beside the one from Google Play, not instead of it.
-            applicationIdSuffix '.test'
-        }
         release {
             minifyEnabled true
             shrinkResources true

@@ -1,6 +1,6 @@
 # Issue register
 
-26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a, M6b and M7: 13 verified, 2 in progress, 11 triaged.
+26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a, M6b, M7 and M8a: 15 verified, 3 in progress, 8 triaged.
 
 Every issue has been seen in the running app, except UX-016 and UX-018 (read in code) and UX-017 (asked for in #66).
 
@@ -14,16 +14,16 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-006](#ux-006) | P1       | Bottom bar shows the wrong things                                           | Phone                           | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
 | [UX-007](#ux-007) | P1       | Dashboard shows the system, not the school                                  | All                             | [#65](https://github.com/Eakpustak/Gurukul_USMS/issues/65) | VERIFIED    |
 | [UX-008](#ux-008) | P1       | Focus is lost when a dialog closes                                          | All, keyboard and screen reader | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
-| [UX-009](#ux-009) | P1       | Controls smaller than a finger                                              | Phone, Android                  | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
+| [UX-009](#ux-009) | P1       | Controls smaller than a finger                                              | Phone, Android                  | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | IN_PROGRESS |
 | [UX-010](#ux-010) | P2       | Page headers differ from page to page                                       | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-011](#ux-011) | P2       | Tabs have four looks and break on phones                                    | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | IN_PROGRESS |
 | [UX-012](#ux-012) | P1       | Upload boxes have no name                                                   | All, screen reader              | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-013](#ux-013) | P2       | Some text is too faint                                                      | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | TRIAGED     |
 | [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
-| [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
+| [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
 | [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
+| [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | TRIAGED     |
 | [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
@@ -155,7 +155,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-009
 
-**Controls smaller than a finger** · P1 · Phone, Android · TRIAGED
+**Controls smaller than a finger** · P1 · Phone, Android · IN_PROGRESS
 
 - Routes: All
 - Now: 1,350 of 1,499 controls inside pages are under 44 px at 360 px; 79 are under 24 px.
@@ -166,7 +166,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Larger heights on touch screens (`pointer: coarse`), same compact size with a mouse
 - Done when: 0 under 24 px, buttons and inputs 44 px on touch
 - Depends on: UX-004
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M8a, 102 pages: 177 controls under 44 px, 1,323 before; 38 under 24 px, 70 before. Left: tabs (38 px, UX-011), the small back links above a title, the Bill links, and tick boxes without a label around them. The checker now counts a tick box by its label and a switch by its wider tap area
 
 ## UX-010
 
@@ -245,7 +245,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-015
 
-**Dialogs feel cramped on phones** · P2 · Phone · TRIAGED
+**Dialogs feel cramped on phones** · P2 · Phone · VERIFIED
 
 - Routes: Most form dialogs; `/exams/grading`, `/timetable` overflow sideways
 - Now: Forms float edge to edge with a gap above; Save is often below the fold (29 of 83 dialogs are taller than the screen).
@@ -256,7 +256,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: One phone behaviour: short = bottom sheet, long = full screen, footer fixed
 - Done when: Save visible on open at 360 × 800
 - Depends on: UX-008
-- Verification: not started
+- Verification: browser run of 2026-12-20 after M8a: 84 of 84 dialogs at 360 px open with their last button in view, none slides sideways, all give the focus back
 
 ## UX-016
 
@@ -290,7 +290,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-018
 
-**Choosers and dates look different from page to page** · P2 · All · TRIAGED
+**Choosers and dates look different from page to page** · P2 · All · VERIFIED
 
 - Routes: 167 `<select>` in 78 files, 75 date inputs in 47
 - Now: Browser-drawn controls beside our own `DateInput` (used 3 times).
@@ -301,7 +301,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: `Select` styled over the native one; `DateInput` everywhere
 - Done when: No raw `<select>` outside `packages/ui`
 - Depends on: none
-- Verification: not started
+- Verification: 2026-12-20: no raw `<select>` or `type="date"` left in `apps/web/src`, and lint stops new ones. Not tried on a real phone: the phone's own date picker
 
 ## UX-019
 

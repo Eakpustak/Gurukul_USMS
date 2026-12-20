@@ -105,7 +105,7 @@ export default function TodayClassesWidget() {
             <li
               key={l.id}
               className={cn(
-                'flex min-h-9 items-center gap-3 rounded-[8px] px-2 py-1 text-sm',
+                'flex min-h-9 touch:min-h-11 items-center gap-3 rounded-[8px] px-2 py-1 text-sm',
                 i === nowAt && 'bg-brand/10',
                 done && 'text-muted',
               )}

@@ -1,6 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { HomeworkInputSchema, type Homework, type HomeworkOptions } from '@usms/shared';
-import { Button, Dialog, DialogContent, Field, Input, inputClass, toast } from '@usms/ui';
+import {
+  Button,
+  Dialog,
+  DialogContent,
+  Field,
+  Input,
+  inputClass,
+  toast,
+  Select,
+  DateInput,
+  FormActions,
+} from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useRemoveHomework, useSaveHomework } from './api';
 import { Extras } from './HomeworkExtras';
@@ -121,7 +132,6 @@ export function HomeworkEditor({
   return (
     <Dialog open={open} onOpenChange={(o) => (o ? undefined : onClose())}>
       <DialogContent
-        variant="sheet"
         className="sm:max-w-xl"
         title={homework ? 'Change homework' : `Set homework for ${section.label}`}
         description={
@@ -134,9 +144,8 @@ export function HomeworkEditor({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Subject" error={errors.subjectId}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   disabled={!!homework}
                   value={f.subjectId}
                   onChange={(e) => set('subjectId')(e.target.value)}
@@ -153,17 +162,16 @@ export function HomeworkEditor({
                       ))}
                     </>
                   )}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Due" error={errors.dueOn}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   min={homework && homework.dueOn < today ? homework.setOn : today}
                   value={f.dueOn}
-                  onChange={(e) => set('dueOn')(e.target.value)}
+                  onChange={(iso) => set('dueOn')(iso)}
                 />
               )}
             </Field>
@@ -202,7 +210,7 @@ export function HomeworkEditor({
               {formError}
             </p>
           ) : null}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <FormActions className="items-center justify-between">
             {homework ? (
               confirmRemove ? (
                 <div className="flex items-center gap-2">
@@ -241,7 +249,7 @@ export function HomeworkEditor({
                 {homework ? 'Save' : 'Set homework'}
               </Button>
             </div>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -69,7 +69,7 @@ export function ChildFinder({ onPick }: { onPick: (id: string) => void }) {
       </Field>
       {q.length >= 2 && found.data ? (
         found.data.students.length ? (
-          <ul className="flex max-w-md flex-col divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface">
+          <ul className="flex max-w-md flex-col divide-y divide-border rounded-[var(--radius-card)] border border-border bg-surface-1">
             {found.data.students.map((s) => (
               <li key={s.id}>
                 <button

@@ -19,17 +19,7 @@ import {
   type LibraryResource,
   type LibraryStatus,
 } from '@usms/shared';
-import {
-  cn,
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  Input,
-  Skeleton,
-  inputClass,
-} from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Input, Skeleton, Select } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatSize } from '../../../lib/files';
 import { formatDate } from '../../../lib/format';
@@ -126,9 +116,9 @@ export default function LibraryPage() {
             onBlur={() => go({ q: q.trim() || undefined })}
           />
         </form>
-        <select
+        <Select
           aria-label="Class"
-          className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
+          className="h-8 w-auto py-0 text-sm"
           value={filters.classId ?? ''}
           onChange={(e) => go({ classId: e.target.value || undefined })}
         >
@@ -138,10 +128,10 @@ export default function LibraryPage() {
               {c.label}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Subject"
-          className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
+          className="h-8 w-auto py-0 text-sm"
           value={filters.subjectId ?? ''}
           onChange={(e) => go({ subjectId: e.target.value || undefined })}
         >
@@ -151,10 +141,10 @@ export default function LibraryPage() {
               {name}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="Kind"
-          className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
+          className="h-8 w-auto py-0 text-sm"
           value={filters.category ?? ''}
           onChange={(e) => go({ category: (e.target.value || undefined) as LibraryCategory })}
         >
@@ -164,11 +154,11 @@ export default function LibraryPage() {
               {LIBRARY_CATEGORY_LABEL[c]}
             </option>
           ))}
-        </select>
+        </Select>
         {canAdd ? (
-          <select
+          <Select
             aria-label="Status"
-            className={cn(inputClass, 'h-8 w-auto py-0 text-sm')}
+            className="h-8 w-auto py-0 text-sm"
             value={filters.status ?? ''}
             onChange={(e) => go({ status: (e.target.value || undefined) as LibraryStatus })}
           >
@@ -178,7 +168,7 @@ export default function LibraryPage() {
                 {STATUS_LABEL[s]}
               </option>
             ))}
-          </select>
+          </Select>
         ) : null}
       </div>
 

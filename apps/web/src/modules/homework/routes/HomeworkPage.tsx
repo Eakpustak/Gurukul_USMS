@@ -2,17 +2,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { Inbox, LibraryBig, NotebookPen, Paperclip, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { Homework } from '@usms/shared';
-import {
-  Badge,
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  Field,
-  Skeleton,
-  inputClass,
-  cn,
-} from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Field, Skeleton, cn, Select } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useHomeworkOptions, useSectionHomework } from '../api';
 import { dueLabel } from '../dates';
@@ -70,9 +60,8 @@ export default function HomeworkPage() {
         <div className="max-w-56">
           <Field label="Section">
             {(p) => (
-              <select
+              <Select
                 {...p}
-                className={inputClass}
                 value={section?.id ?? ''}
                 onChange={(e) =>
                   void navigate({
@@ -87,7 +76,7 @@ export default function HomeworkPage() {
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </Field>
         </div>

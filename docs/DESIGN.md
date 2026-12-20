@@ -105,6 +105,8 @@ Build on Radix primitives + shadcn-style ownership; borrow _patterns_ from 21st.
 
 **Foundations:** Button (primary, solid, soft, outline, ghost, destructive, icon) · IconButton · Input · Textarea · Select · Combobox · MultiSelect · DatePicker (IST, Indian formats) · TimePicker · Switch · Checkbox · Radio · Slider · FileDropzone · AvatarUpload · OTPInput · SegmentedControl · Tabs · Tooltip · Popover · DropdownMenu · ContextMenu · Dialog · Sheet/Drawer (vaul) · Toast (sonner) · Skeleton · Badge/Chip · Progress/Ring · Kbd · Separator · Accordion · Breadcrumb · Pagination
 
+**Rules for forms:** `Select` and `DateInput` are the only choosers and date fields (lint stops a raw `<select>` or `type="date"`). The buttons that end a form go in `FormActions`: in a dialog they stay in view at the bottom, on a page they are a plain row. On phones every dialog rises from the bottom edge, as tall as it needs. Sizes grow on touch screens with the `touch:` variant (`pointer: coarse`): buttons 44 px, fields 48 px with 16 px text; a mouse keeps the compact sizes.
+
 **Data:** `DataTable` (server paging, sort, filters, column toggle, saved views, row actions, bulk select, sticky header, export) · KeyValueList · Timeline · Stat tile · Sparkline · Chart wrappers (bar/line/area/donut, accessible) · Calendar · Kanban board · Heatmap (attendance) · Tree
 
 **App:** AppShell · Sidebar · TopBar · CommandPalette · NotificationBell · ModuleCard (toggle) · PermissionMatrix · EmptyState · ErrorState · NoAccess · ModuleOff · StepWizard · StickyActionBar · PrintLayout (receipt / report card)

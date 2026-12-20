@@ -48,6 +48,18 @@ The last full run came before four button names changed; those pages and `/profi
 
 The check ran on a Sunday: the attendance tile, staff in today and today's classes showed their day-off text, so their school-day look still has to be seen.
 
+## After the shared controls, first half (M8a, 2026-12-20)
+
+| Check                           | Result                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 111 pages at 11 widths          | No sideways overflow, except the same 1 px on `/platform` at 320 px                                      |
+| 84 dialogs at 360 px            | Last button in view in all, none slides sideways, all give the focus back                                |
+| Controls under 44 px, 102 pages | 177, from 1,323; 79 of them are tabs. Switches and labelled tick boxes are now counted by their tap area |
+| Raw choosers and date fields    | None left; lint stops new ones                                                                           |
+| Types, lint, boundaries, tests  | Pass: web 110, shared parts 17                                                                           |
+
+Every page was measured again after the last size changes.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

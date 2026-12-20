@@ -24,6 +24,8 @@ import {
   cn,
   inputClass,
   toast,
+  DateInput,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -76,12 +78,11 @@ export default function VisitsPage() {
         <div className="flex items-end gap-2">
           <label className="flex flex-col gap-1 text-sm">
             <span>Day</span>
-            <input
-              type="date"
+            <DateInput
               max={todayIst()}
               value={date}
-              onChange={(e) => e.target.value && go({ date: e.target.value })}
-              className={cn(inputClass, 'h-9 w-auto')}
+              onChange={(iso) => iso && go({ date: iso })}
+              className="h-9 w-auto"
             />
           </label>
           {canRecord && today ? (
@@ -338,14 +339,14 @@ function RecordVisit({ onClose }: { onClose: () => void }) {
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={save.isPending}>
               Record visit
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

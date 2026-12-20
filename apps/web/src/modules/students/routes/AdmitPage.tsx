@@ -14,7 +14,7 @@ import {
   type Admission,
   type Relation,
 } from '@usms/shared';
-import { Badge, Button, Card, cn, Field, Input, inputClass, toast } from '@usms/ui';
+import { Badge, Button, Card, cn, Field, Input, toast, Select, DateInput } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAdmit, useClassOptions, useGuardianLookup, useNextAdmissionNo } from '../api';
 
@@ -220,7 +220,7 @@ export default function AdmitPage() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <Field label="Class" error={errors['enrollment.sectionId']}>
                   {(p) => (
-                    <select
+                    <Select
                       {...p}
                       autoFocus
                       value={classId}
@@ -228,7 +228,6 @@ export default function AdmitPage() {
                         setClassId(e.target.value);
                         setSectionId('');
                       }}
-                      className={inputClass}
                     >
                       <option value="">Choose…</option>
                       {classes.data?.data.map((c) => (
@@ -237,17 +236,16 @@ export default function AdmitPage() {
                           {c.sections.length === 0 ? ' (no sections)' : ''}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </Field>
                 <Field label="Section">
                   {(p) => (
-                    <select
+                    <Select
                       {...p}
                       value={sectionId}
                       disabled={!cls}
                       onChange={(e) => setSectionId(e.target.value)}
-                      className={inputClass}
                     >
                       <option value="">Choose…</option>
                       {cls?.sections.map((s) => (
@@ -255,7 +253,7 @@ export default function AdmitPage() {
                           {s.name}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </Field>
                 <Field label="Roll no." hint="Optional" error={errors['enrollment.rollNo']}>
@@ -291,12 +289,7 @@ export default function AdmitPage() {
                 </Field>
                 <Field label="Admitted on" error={errors.admittedOn}>
                   {(p) => (
-                    <Input
-                      {...p}
-                      type="date"
-                      value={admittedOn}
-                      onChange={(e) => setAdmittedOn(e.target.value)}
-                    />
+                    <DateInput {...p} value={admittedOn} onChange={(iso) => setAdmittedOn(iso)} />
                   )}
                 </Field>
               </div>
@@ -373,19 +366,14 @@ function StudentStep({
   const select = (k: string, label: string, options: Array<[string, string]>, hint?: string) => (
     <Field label={label} hint={hint} error={e(k)}>
       {(p) => (
-        <select
-          {...p}
-          value={student[k] ?? ''}
-          onChange={(ev) => f(k)(ev.target.value)}
-          className={inputClass}
-        >
+        <Select {...p} value={student[k] ?? ''} onChange={(ev) => f(k)(ev.target.value)}>
           <option value="">{hint ? 'Not set' : 'Choose…'}</option>
           {options.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </Field>
   );
@@ -404,12 +392,11 @@ function StudentStep({
         )}
         <Field label="Date of birth" error={e('dob')}>
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               max={todayIst()}
-              value={student.dob}
-              onChange={(ev) => f('dob')(ev.target.value)}
+              value={student.dob ?? ''}
+              onChange={(iso) => f('dob')(iso)}
             />
           )}
         </Field>
@@ -535,18 +522,18 @@ function GuardianRow({
     <fieldset className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border p-4">
       <legend className="sr-only">Guardian {index + 1}</legend>
       <div className="flex flex-wrap items-center gap-3">
-        <select
+        <Select
           aria-label="Relation"
           value={g.relation}
           onChange={(ev) => onChange({ relation: ev.target.value as Relation })}
-          className={cn(inputClass, 'h-9 w-40')}
+          className="h-9 w-40"
         >
           {RELATIONS.map((r) => (
             <option key={r} value={r}>
               {RELATION_LABEL[r]}
             </option>
           ))}
-        </select>
+        </Select>
         <label className="flex items-center gap-2 text-sm">
           <input
             type="radio"

@@ -8,7 +8,7 @@ import {
   type ServiceEntryKind,
   type ServiceLine,
 } from '@usms/shared';
-import { Badge, Button, Card, Field, Input, cn, inputClass, toast } from '@usms/ui';
+import { Badge, Button, Card, Field, Input, cn, toast, Select, DateInput } from '@usms/ui';
 import { useServiceActions } from '../api';
 import { fieldErrors } from '../errors';
 import { Shell } from './Shell';
@@ -68,7 +68,7 @@ export function BookView({ book }: { book: ServiceBook }) {
             <span
               aria-hidden
               className={cn(
-                'absolute top-1.5 -left-[25px] size-2.5 rounded-full border-2 border-surface',
+                'absolute top-1.5 -left-[25px] size-2.5 rounded-full border-2 border-surface-1',
                 l.kind === 'disciplinary' ? 'bg-danger' : 'bg-brand',
               )}
             />
@@ -162,18 +162,23 @@ function EntryDialog({ book, onClose }: { book: ServiceBook; onClose: () => void
       <div className="grid grid-cols-2 gap-3">
         <Field label="Kind" error={errs.kind}>
           {(p) => (
-            <select {...p} className={inputClass} value={f.kind} onChange={set('kind')}>
+            <Select {...p} value={f.kind} onChange={set('kind')}>
               {kinds.map((k) => (
                 <option key={k} value={k}>
                   {SERVICE_ENTRY_LABEL[k]}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </Field>
         <Field label="Date" error={errs.onDate}>
           {(p) => (
-            <Input {...p} type="date" max={todayIst()} value={f.onDate} onChange={set('onDate')} />
+            <DateInput
+              {...p}
+              max={todayIst()}
+              value={f.onDate}
+              onChange={(value) => set('onDate')({ target: { value } })}
+            />
           )}
         </Field>
       </div>

@@ -152,7 +152,7 @@ export default function ReconciliationPage() {
                 aria-selected={tab === key}
                 onClick={() => setTab(key)}
                 className={cn(
-                  'h-9 rounded-full border px-4 text-sm',
+                  'h-9 rounded-full border touch:min-h-11 px-4 text-sm',
                   tab === key
                     ? 'border-accent bg-accent/10 font-medium'
                     : 'border-border text-muted',

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Button, Dialog, DialogContent, ErrorState, Skeleton, toast } from '@usms/ui';
+import { Button, Dialog, DialogContent, ErrorState, Skeleton, toast, FormActions } from '@usms/ui';
 import { api, unwrap } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { t } from '../../lib/i18n';
@@ -115,14 +115,14 @@ export function DeleteAccountPage() {
           title={t('Delete your account?')}
           description={t('This can’t be undone. You will be signed out on every device.')}
         >
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button variant="ghost" onClick={() => setSure(false)}>
               {t('Keep my account')}
             </Button>
             <Button variant="destructive" loading={busy} onClick={() => void remove()}>
               {t('Delete')}
             </Button>
-          </div>
+          </FormActions>
         </DialogContent>
       </Dialog>
     </Page>

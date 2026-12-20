@@ -22,6 +22,7 @@ import {
   Input,
   Skeleton,
   toast,
+  FormActions,
 } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { ApiError } from '../../../lib/api';
@@ -443,14 +444,14 @@ function ReturnWithFine({
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.giveBack.isPending}>
               {waive ? 'Return, fine waived' : `Return and charge ${formatPaise(l.finePaise)}`}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -534,14 +535,14 @@ function LostDialog({ l, onClose }: { l: LibraryLoan; onClose: () => void }) {
               {error}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="destructive" loading={acts.lost.isPending}>
               Mark {kind}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

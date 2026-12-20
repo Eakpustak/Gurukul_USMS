@@ -22,8 +22,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  DateInput,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -101,13 +103,12 @@ export default function PassesPage() {
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Day">
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               className="w-44"
               max={today}
               value={date}
-              onChange={(e) => setDate(e.target.value || today)}
+              onChange={(iso) => setDate(iso || today)}
             />
           )}
         </Field>
@@ -490,9 +491,8 @@ function NewPass({ canApprove, onClose }: { canApprove: boolean; onClose: () => 
               <div className="grid grid-cols-2 gap-3">
                 <Field label="ID shown" error={errors['collector.idType']}>
                   {(p) => (
-                    <select
+                    <Select
                       {...p}
-                      className={inputClass}
                       value={idType}
                       onChange={(e) => setIdType(e.target.value as VisitorIdType | '')}
                     >
@@ -502,7 +502,7 @@ function NewPass({ canApprove, onClose }: { canApprove: boolean; onClose: () => 
                           {VISITOR_ID_TYPE_LABEL[k]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </Field>
                 <Field label="Last 4" error={errors['collector.idLast4']}>
@@ -530,14 +530,14 @@ function NewPass({ canApprove, onClose }: { canApprove: boolean; onClose: () => 
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
             <Button type="submit" variant="primary" loading={acts.create.isPending}>
               {canApprove ? 'Issue pass' : 'Ask the office'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>
@@ -586,14 +586,14 @@ function NoteDialog({
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Back
             </Button>
             <Button type="submit" variant="destructive" loading={pending}>
               {confirm}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

@@ -59,10 +59,7 @@ export default function RaiseDuesDialog({
         }
       }}
     >
-      <DialogContent
-        variant="sheet"
-        title={installment ? `Raise dues · ${installment.name}` : 'Raise dues'}
-      >
+      <DialogContent title={installment ? `Raise dues · ${installment.name}` : 'Raise dues'}>
         {q.isLoading ? (
           <div className="flex flex-col gap-3">
             <Skeleton className="h-16" />

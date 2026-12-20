@@ -30,12 +30,13 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
   DateInput,
   TimeSelect,
   time12,
   isoToDmy,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -142,10 +143,10 @@ export default function DateSheetPage() {
               {d.classes.length ? (
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="text-muted">Class</span>
-                  <select
+                  <Select
                     value={cls?.id ?? ''}
                     onChange={(e) => setClassId(e.target.value)}
-                    className={cn(inputClass, 'h-9 min-w-48')}
+                    className="h-9 min-w-48"
                   >
                     {d.classes.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -155,7 +156,7 @@ export default function DateSheetPage() {
                           : ''}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               ) : null}
               {canTickets && cls?.papers.length && cls.sections.length ? (
@@ -612,7 +613,7 @@ function PublishSheet({ id, name }: { id: string; name: string }) {
           title={`Publish ${name}?`}
           description="Class teachers and parents of the classes with papers are told, and the papers show in Events. You can still change days and times later; the class is told again."
         >
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
@@ -631,7 +632,7 @@ function PublishSheet({ id, name }: { id: string; name: string }) {
             >
               Publish
             </Button>
-          </div>
+          </FormActions>
         </DialogContent>
       </Dialog>
     </>
@@ -661,10 +662,10 @@ function HallTickets({
       {sections.length > 1 ? (
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted">Section</span>
-          <select
+          <Select
             value={sectionId}
             onChange={(e) => setSectionId(e.target.value)}
-            className={cn(inputClass, 'h-9 min-w-24')}
+            className="h-9 min-w-24"
             aria-label={`Section of ${classLabel} for hall tickets`}
           >
             {sections.map((x) => (
@@ -672,7 +673,7 @@ function HallTickets({
                 {x.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : null}
       <Button variant="outline" loading={busy} onClick={print}>

@@ -65,12 +65,12 @@ Use the test app with a test school, never a real one.
 
 1. **Traffic (Burp):** with Burp's certificate added to the phone, the app must refuse to connect. That is the pass.
 2. **MobSF:** upload the bundle from the release workflow, or the test app until there is one. Compare its findings with the tables above.
-3. **Storage (adb, test app):** `adb shell run-as com.eakpustak.gurukul.test ls -R` after signing out: nothing in `cache/documents`; `shared_prefs/gurukul.secure.xml` holds sealed text only.
+3. **Storage (adb, test app):** `adb shell run-as com.eakpustak.gurukul ls -R` after signing out: nothing in `cache/documents`; `shared_prefs/gurukul.secure.xml` holds sealed text only.
 4. **Log:** `adb logcat` while signing in and refreshing: no token, name or number.
 5. **Shared phone:** sign out, sign in as another parent: nothing of the first one, no push for them.
 6. **Lock screen:** a push shows the school's name and a fixed line only.
 7. **Recent apps:** blank preview on Android 13 and newer.
-8. **An old phone (Android 8 or 9):** take a homework photo, hand it in, sign out; `Android/data/com.eakpustak.gurukul.test/files/Pictures` is empty.
+8. **An old phone (Android 8 or 9):** take a homework photo, hand it in, sign out; `Android/data/com.eakpustak.gurukul/files/Pictures` is empty.
 9. **Payment page:** opens over the app without the link's secret in the address bar; the same link opened a second time says it can't be used; closing it returns to the app, also after a UPI app.
 
 Signing keys stay only in GitHub Secrets, with two backups (`android-release.md`).

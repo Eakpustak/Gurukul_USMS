@@ -24,8 +24,10 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
+  DateInput,
+  Select,
+  FormActions,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -104,13 +106,12 @@ export default function VisitorsPage() {
       <div className="flex flex-wrap items-end gap-3">
         <Field label="Day">
           {(p) => (
-            <Input
+            <DateInput
               {...p}
-              type="date"
               className="w-44"
               max={today}
               value={date}
-              onChange={(e) => setDate(e.target.value || today)}
+              onChange={(iso) => setDate(iso || today)}
             />
           )}
         </Field>
@@ -347,9 +348,8 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
             </Field>
             <Field label="Purpose" error={errors.purpose}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={purpose}
                   onChange={(e) => setPurpose(e.target.value as VisitPurpose)}
                 >
@@ -358,7 +358,7 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
                       {VISIT_PURPOSE_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Meets" hint="Person or office" error={errors.toMeet}>
@@ -386,9 +386,8 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
             </Field>
             <Field label="ID shown" error={errors.idType}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={idType}
                   onChange={(e) => setIdType(e.target.value as VisitorIdType | '')}
                 >
@@ -398,7 +397,7 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
                       {VISITOR_ID_TYPE_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             {idType ? (
@@ -458,7 +457,7 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
               {errors.form}
             </p>
           ) : null}
-          <div className="flex justify-end gap-2">
+          <FormActions>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
@@ -469,7 +468,7 @@ function VisitDialog({ visit, onClose }: { visit?: Visit; onClose: () => void })
             >
               {visit ? 'Save' : 'Check in'}
             </Button>
-          </div>
+          </FormActions>
         </form>
       </DialogContent>
     </Dialog>

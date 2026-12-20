@@ -22,8 +22,9 @@ import {
   Input,
   RequestIdChip,
   Skeleton,
-  inputClass,
   toast,
+  DateInput,
+  Select,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useInvoicePayments, usePaymentActions } from './api';
@@ -186,14 +187,13 @@ function ClearCheque({
   const [on, setOn] = useState(today());
   return (
     <div className="flex items-center gap-1">
-      <Input
-        type="date"
+      <DateInput
         aria-label={`Date cheque ${payment.reference} cleared`}
         className="h-8 w-40"
         min={payment.receivedOn}
         max={today()}
         value={on}
-        onChange={(e) => setOn(e.target.value)}
+        onChange={(iso) => setOn(iso)}
       />
       <Button variant="outline" size="sm" loading={loading} onClick={() => onClear(on)}>
         Cleared
@@ -312,9 +312,8 @@ function RecordPayment({
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Mode" error={err('mode')}>
               {(p) => (
-                <select
+                <Select
                   {...p}
-                  className={inputClass}
                   value={mode}
                   onChange={(e) => setMode(e.target.value as BillingPaymentMode)}
                 >
@@ -323,17 +322,16 @@ function RecordPayment({
                       {BILLING_PAYMENT_MODE_LABEL[m]}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
             </Field>
             <Field label="Received on" error={err('receivedOn')}>
               {(p) => (
-                <Input
+                <DateInput
                   {...p}
-                  type="date"
                   max={today()}
                   value={receivedOn}
-                  onChange={(e) => setReceivedOn(e.target.value)}
+                  onChange={(iso) => setReceivedOn(iso)}
                 />
               )}
             </Field>
@@ -387,11 +385,10 @@ function RecordPayment({
               </Field>
               <Field label="Cheque date" error={err('instrumentDate')}>
                 {(p) => (
-                  <Input
+                  <DateInput
                     {...p}
-                    type="date"
                     value={instrumentDate}
-                    onChange={(e) => setInstrumentDate(e.target.value)}
+                    onChange={(iso) => setInstrumentDate(iso)}
                   />
                 )}
               </Field>

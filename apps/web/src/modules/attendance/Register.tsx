@@ -6,7 +6,7 @@ import {
   ATTENDANCE_STATUS_SHORT,
   type AttendanceRegister,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn, inputClass } from '@usms/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn, Select } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useAttendanceDay, useAttendanceRegister } from './api';
 import { STATUS_TONE } from './tone';
@@ -81,11 +81,11 @@ export default function Register({ sectionId, month }: { sectionId?: string; mon
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select
               aria-label="Section"
               value={current ?? ''}
               onChange={(e) => go({ section: e.target.value, month: undefined })}
-              className={cn(inputClass, 'h-10 w-auto min-w-36')}
+              className="h-10 w-auto min-w-36"
             >
               {r && !sections.some((s) => s.sectionId === r.sectionId) ? (
                 <option value={r.sectionId}>
@@ -97,7 +97,7 @@ export default function Register({ sectionId, month }: { sectionId?: string; mon
                   {s.classLabel} · {s.sectionName}
                 </option>
               ))}
-            </select>
+            </Select>
             {r ? (
               <div className="flex items-center gap-1">
                 <Button
