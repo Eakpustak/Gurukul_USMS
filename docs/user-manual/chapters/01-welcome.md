@@ -4,7 +4,7 @@ EakPustak Gurukul runs your school's day-to-day work in one place: classes and s
 
 It works in any modern browser on a computer, tablet or phone. Nothing to install. Teachers can take attendance from a phone in a few taps, and the office gets the full view on a bigger screen.
 
-![The home screen of the principal, with today's attendance, fees collected and upcoming events](../images/home.png)
+![The home screen of the principal: what is waiting, the school's numbers, quick actions and today's cards](../images/home.png)
 
 ## Who uses it
 
@@ -49,6 +49,7 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 
 ## Finding your way
 
+- **The dashboard** is the first page. **Waiting for you** lists what needs your decision or work, with how many; tap a line to open it. Below are today's numbers, **quick actions** for what you do most, and cards for today such as attendance, fees, notices and coming events. You only see what your role allows.
 - **The menu** on the left lists what you can use, in groups such as Students, Academics and Money. Click a group's name to fold or open it; your choice is remembered.
 - **On a phone**, the bar at the bottom has Home and the three places your work needs most. A teacher has Attendance, Homework and Class diary; the accountant has Fee counter, Fees and Expenses. **More** opens everything else.
 - **Search** with **Ctrl K** (or **⌘ K** on a Mac) jumps to any student, staff member or page. Type a name, an admission number or "8-B".

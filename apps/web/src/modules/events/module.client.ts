@@ -20,12 +20,20 @@ export default defineClientModule({
       component: () => import('./routes/EventsPage'),
     },
   ],
-  widgets: {},
   childCards: {
     'events.upcoming': {
       order: 30,
       permission: EVENTS_PERMISSIONS.read,
       component: () => import('./ChildEventsCard'),
+    },
+  },
+  widgets: {
+    'events.coming-up': {
+      title: 'Coming up',
+      order: 50,
+      permission: EVENTS_PERMISSIONS.read,
+      link: { label: 'Calendar', to: '/events' },
+      component: () => import('./UpcomingWidget'),
     },
   },
   commands: [

@@ -27,18 +27,33 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'inventory.store',
       label: 'Inventory store stock',
       to: '/inventory',
       permission: P.stockRead,
+      quick: {
+        order: 40,
+        label: 'Store stock',
+        icon: 'package',
+        desk: true,
+        permission: P.stockManage,
+      },
     },
     {
       id: 'inventory.assets',
       label: 'Asset register',
       to: '/inventory/assets',
       permission: P.assetRead,
+      quick: {
+        order: 42,
+        label: 'Asset register',
+        icon: 'blocks',
+        desk: true,
+        permission: P.assetManage,
+      },
     },
   ],
 });

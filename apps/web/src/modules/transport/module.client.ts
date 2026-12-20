@@ -33,18 +33,33 @@ export default defineClientModule({
       component: () => import('./ChildTransportCard'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'transport.routes',
       label: 'Transport routes',
       to: '/transport',
       permission: TRANSPORT_PERMISSIONS.read,
+      quick: {
+        order: 44,
+        label: 'Bus routes',
+        icon: 'bus',
+        desk: true,
+        permission: TRANSPORT_PERMISSIONS.manage,
+      },
     },
     {
       id: 'transport.riders',
       label: 'Transport riders',
       to: '/transport/riders',
       permission: TRANSPORT_PERMISSIONS.read,
+      quick: {
+        order: 46,
+        label: 'Students on the bus',
+        icon: 'bus',
+        desk: true,
+        permission: TRANSPORT_PERMISSIONS.manage,
+      },
     },
   ],
 });

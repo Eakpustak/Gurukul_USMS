@@ -130,15 +130,15 @@ Errors:
 
 ## 7. Permissions
 
-| Key                             | Meaning                                      | Defaults                                                        |
-| ------------------------------- | -------------------------------------------- | --------------------------------------------------------------- |
-| `attendance:session:read`       | View attendance                              | principal, admin_staff: all · teacher, class_teacher: own-class |
+| Key                             | Meaning                                      | Defaults                                                         |
+| ------------------------------- | -------------------------------------------- | ---------------------------------------------------------------- |
+| `attendance:session:read`       | View attendance                              | principal, admin_staff: all · teacher, class_teacher: own-class  |
 | `attendance:session:mark`       | Take or change today's attendance            | admin_staff: all · teacher, class_teacher: as class teacher only |
-| `attendance:session:amend`      | Change a past day (reason required, audited) | admin_staff, principal: all                                     |
-| `attendance:child:read`         | See your own children's attendance           | parent: own-children                                            |
-| `attendance:leave:request`      | Ask for leave for your own child             | parent: own-children                                            |
-| `attendance:leave:review`       | Approve or reject leave requests             | admin_staff, principal: all · class_teacher: own-class          |
-| `attendance:correction:request` | Ask the office to correct a past day         | teacher, class_teacher: as class teacher only                   |
+| `attendance:session:amend`      | Change a past day (reason required, audited) | admin_staff, principal: all                                      |
+| `attendance:child:read`         | See your own children's attendance           | parent: own-children                                             |
+| `attendance:leave:request`      | Ask for leave for your own child             | parent: own-children                                             |
+| `attendance:leave:review`       | Approve or reject leave requests             | admin_staff, principal: all · class_teacher: own-class           |
+| `attendance:correction:request` | Ask the office to correct a past day         | teacher, class_teacher: as class teacher only                    |
 
 Super Admin has everything. Defaults match RBAC.md §3; existing roles receive them once at boot.
 
@@ -158,7 +158,7 @@ None in slice 1.
 
 ## 11. Dashboard widgets & ⌘K commands
 
-Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", "Leave requests", "Attendance register (monthly)", "Attendance summary (month, all sections)", "Attendance corrections". Dashboard tile **Attendance today** (`attendance.today`, 2×1, `attendance:session:read`): sections marked of those with students (own sections for teachers, all for the office), in / absent / on leave over the marked sections, up to four unmarked sections linking straight to their sheet ("Take now" when the caller can mark), and links to waiting leave requests (reviewers) and corrections (amend). Closed days say why. Built on `GET /attendance/day`; no new endpoint. Tile **My class** (`attendance.my-class`, 2×2, shown only to holders of `attendance:session:read` with **own-class** scope, i.e. teachers): per class-teacher section, today's mark (or **Take attendance**), who is away (absent / late / half-day), on leave today and in the next 7 days, students below 75 % this year (link to the register) and waiting leave requests. Data from `GET /attendance/my-class`.
+Sidebar entry + `g t` (`g a` is the audit log); ⌘K "Take today's attendance", "Leave requests", "Attendance register (monthly)", "Attendance summary (month, all sections)", "Attendance corrections". Dashboard tile **Attendance today** (`attendance.today`, 2×1, `attendance:session:read`): sections marked of those with students (own sections for teachers, all for the office), in / absent / on leave over the marked sections, up to four unmarked sections linking straight to their sheet ("Take now" when the caller can mark). Waiting leave requests (reviewers) and corrections (amend) are under **Waiting for you** at the top of the dashboard (`dashboard.ts`). Closed days say why. Built on `GET /attendance/day`; no new endpoint. Tile **My class** (`attendance.my-class`, 2×2, shown only to holders of `attendance:session:read` with **own-class** scope, i.e. teachers): per class-teacher section, today's mark (or **Take attendance**), who is away (absent / late / half-day), on leave today and in the next 7 days, students below 75 % this year (link to the register) and waiting leave requests. Data from `GET /attendance/my-class`.
 
 ## 12. Acceptance criteria
 

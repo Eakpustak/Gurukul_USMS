@@ -23,14 +23,14 @@ export default defineClientModule({
   widgets: {
     'attendance.today': {
       title: 'Attendance today',
-      size: '2x1',
+      order: 10,
       permission: ATTENDANCE_PERMISSIONS.read,
       component: () => import('./TodayWidget'),
     },
     // Teachers only (own-class scope); the office's `all` scope doesn't match.
     'attendance.my-class': {
       title: 'My class',
-      size: '2x2',
+      order: 20,
       permission: `${ATTENDANCE_PERMISSIONS.read}:own-class`,
       component: () => import('./MyClassWidget'),
     },
@@ -54,6 +54,7 @@ export default defineClientModule({
       component: () => import('./StudentYearPanel'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'attendance.leave',
@@ -84,6 +85,7 @@ export default defineClientModule({
       label: "Take today's attendance",
       to: '/attendance',
       permission: ATTENDANCE_PERMISSIONS.mark,
+      quick: { order: 10, label: 'Take attendance', icon: 'calendar-check' },
     },
   ],
 });

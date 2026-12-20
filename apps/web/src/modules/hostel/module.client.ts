@@ -38,6 +38,7 @@ export default defineClientModule({
       component: () => import('./ChildHostelCard'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     { id: 'hostel.rooms', label: 'Hostel rooms and beds', to: '/hostel', permission: P.setupRead },
     {
@@ -45,12 +46,14 @@ export default defineClientModule({
       label: 'Hostel night roll-call',
       to: '/hostel/roll-call',
       permission: P.rollCallTake,
+      quick: { order: 28, label: 'Night roll-call', icon: 'bed-double', desk: true },
     },
     {
       id: 'hostel.outings',
       label: 'Hostel outings',
       to: '/hostel/outings',
       permission: P.outingRead,
+      quick: { order: 30, label: 'Outings', icon: 'house', desk: true },
     },
   ],
 });

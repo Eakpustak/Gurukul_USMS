@@ -46,12 +46,14 @@ export default defineClientModule({
       component: () => import('./ChildBooksCard'),
     },
   },
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'library-books.desk',
       label: 'Library issue desk',
       to: '/library-books/desk',
       permission: P.loanManage,
+      quick: { order: 20, label: 'Issue or return a book', icon: 'library-big', desk: true },
     },
     {
       id: 'library-books.overdue',
@@ -76,6 +78,7 @@ export default defineClientModule({
       label: 'Add a library book',
       to: '/library-books?add=1',
       permission: P.catalogManage,
+      quick: { order: 22, label: 'Add a book', icon: 'book-open', desk: true },
     },
   ],
 });

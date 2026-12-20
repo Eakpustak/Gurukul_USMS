@@ -76,7 +76,8 @@ export default defineClientModule({
   nav: [{ label: 'Fees', icon: 'Wallet', to: '/fees', permission: 'fees:collection:create' }],
   routes: () => import('./routes'), // lazy chunk, only loaded if enabled
   widgets: { 'fees.collection-today': () => import('./widgets/CollectionToday') },
-  commands: [{ id: 'fees.collect', label: 'Collect fee', shortcut: 'c f' }], // ⌘K
+  dashboard: () => import('./dashboard'), // "Waiting for you" lines and number tiles, loaded on the dashboard only
+  commands: [{ id: 'fees.collect', label: 'Collect fee', shortcut: 'c f' }], // ⌘K; `quick` also puts it on the dashboard
 });
 ```
 

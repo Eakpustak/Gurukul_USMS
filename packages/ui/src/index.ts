@@ -27,4 +27,5 @@ export { Logo } from './components/Logo.js';
 export { Tooltip, TooltipProvider } from './components/Tooltip.js';
 export { Menu, MenuItem, MenuSeparator } from './components/Menu.js';
 export { Ring } from './components/Ring.js';
+export { CountUp } from './components/CountUp.js';
 export { PageHeader } from './components/PageHeader.js';

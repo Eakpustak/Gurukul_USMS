@@ -27,6 +27,7 @@ export default defineClientModule({
   ],
   publicRoutes: [{ path: '/verify/$code', component: () => import('./routes/VerifyPage') }],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     {
       id: 'certificates.register',

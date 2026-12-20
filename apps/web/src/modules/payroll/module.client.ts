@@ -40,6 +40,7 @@ export default defineClientModule({
     },
   ],
   widgets: {},
+  dashboard: () => import('./dashboard'),
   commands: [
     { id: 'payroll.runs', label: 'Monthly payroll', to: '/payroll/runs', permission: P.salaryRead },
     { id: 'payroll.my', label: 'My payslips', to: '/payroll/my', permission: P.payslipOwn },

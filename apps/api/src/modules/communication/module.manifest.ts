@@ -41,7 +41,7 @@ export default defineModule<PlatformContext>({
         "Send SMS and email messages to parents on the school's own accounts, with DLT templates and a delivery log",
     },
   ],
-  widgets: [],
+  widgets: ['communication.notices'],
   events: { publishes: ['communication.notice.published'], subscribes: [] },
   contract: { probe: { method: 'GET', url: '/api/v1/notices' } },
   routes: communicationRoutes,

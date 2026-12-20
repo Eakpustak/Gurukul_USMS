@@ -16,7 +16,7 @@ export default defineClientModule({
   widgets: {
     'demo.thought': {
       title: 'Thought of the day',
-      size: '2x1',
+      order: 90,
       permission: 'demo:thought:read',
       component: () => import('./widgets/ThoughtWidget'),
     },
