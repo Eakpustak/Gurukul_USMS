@@ -6,7 +6,17 @@ import {
   type PrivacyNotice,
   type PrivacyPurpose,
 } from '@usms/shared';
-import { Button, Card, ErrorState, Field, Input, Skeleton, toast, Textarea } from '@usms/ui';
+import {
+  Button,
+  Card,
+  ErrorState,
+  Field,
+  Input,
+  Skeleton,
+  toast,
+  Textarea,
+  PageHeader,
+} from '@usms/ui';
 import { useBootstrap, useCan } from '../../../lib/bootstrap';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { formatIst } from '../../../lib/format';
@@ -50,29 +60,28 @@ export default function NoticePage() {
   return (
     <div className="flex flex-col gap-6">
       <PrintLetterhead />
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Privacy notice</h1>
-          <p className="text-sm text-muted">
-            What the school tells parents about their child’s information, and what it asks them to
-            agree to.
-          </p>
-        </div>
-        {q.data && !editing ? (
-          <div className="flex gap-2 print:hidden">
-            {q.data.current ? (
-              <Button variant="outline" onClick={printPage}>
-                <Printer aria-hidden /> Print as a form
-              </Button>
-            ) : null}
-            {canPublish ? (
-              <Button variant="primary" onClick={() => setEditing(true)}>
-                {q.data.current ? 'Write a new version' : 'Write the notice'}
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Privacy notice"
+        actions={
+          q.data && !editing ? (
+            <div className="flex gap-2 print:hidden">
+              {q.data.current ? (
+                <Button variant="outline" onClick={printPage}>
+                  <Printer aria-hidden /> Print as a form
+                </Button>
+              ) : null}
+              {canPublish ? (
+                <Button variant="primary" onClick={() => setEditing(true)}>
+                  {q.data.current ? 'Write a new version' : 'Write the notice'}
+                </Button>
+              ) : null}
+            </div>
+          ) : null
+        }
+      >
+        What the school tells parents about their child’s information, and what it asks them to
+        agree to.
+      </PageHeader>
       <div className="print:hidden">
         <PrivacyTabs />
       </div>

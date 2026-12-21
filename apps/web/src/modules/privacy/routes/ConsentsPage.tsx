@@ -1,7 +1,16 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { ShieldCheck } from 'lucide-react';
 import { CONSENT_STATE_LABEL } from '@usms/shared';
-import { Badge, Card, EmptyState, ErrorState, Skeleton, Select, TableScroll } from '@usms/ui';
+import {
+  Badge,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Select,
+  TableScroll,
+  PageHeader,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useConsentRegister } from '../api';
 import { CONSENT_TONE } from '../ConsentsPanel';
@@ -16,36 +25,35 @@ export default function ConsentsPage() {
   const waiting = d?.students.filter((s) => s.needsAnswer).length ?? 0;
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Consents</h1>
-          <p className="text-sm text-muted">
-            What parents agreed to for each child. They answer in the parent app; paper forms are
-            entered on the child’s profile.
-          </p>
-        </div>
-        {d && d.sections.length > 1 ? (
-          <label className="flex items-center gap-2 text-sm">
-            <span>Section</span>
-            <Select
-              className="h-9 w-auto py-0"
-              value={d.sectionId ?? ''}
-              onChange={(e) =>
-                void navigate({
-                  to: '/privacy' as never,
-                  search: { section: e.target.value } as never,
-                })
-              }
-            >
-              {d.sections.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-          </label>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Consents"
+        actions={
+          d && d.sections.length > 1 ? (
+            <label className="flex items-center gap-2 text-sm">
+              <span>Section</span>
+              <Select
+                className="h-9 w-auto py-0"
+                value={d.sectionId ?? ''}
+                onChange={(e) =>
+                  void navigate({
+                    to: '/privacy' as never,
+                    search: { section: e.target.value } as never,
+                  })
+                }
+              >
+                {d.sections.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.label}
+                  </option>
+                ))}
+              </Select>
+            </label>
+          ) : null
+        }
+      >
+        What parents agreed to for each child. They answer in the parent app; paper forms are
+        entered on the child’s profile.
+      </PageHeader>
       <PrivacyTabs />
       {q.isError ? (
         <Card>

@@ -6,7 +6,16 @@ import {
   NOTICE_STATUSES,
   type NoticeStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, Segmented } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  Segmented,
+  PageHeader,
+} from '@usms/ui';
 import { useCan, useFlag } from '../../../lib/bootstrap';
 import { formatDate, timeAgo } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
@@ -45,21 +54,20 @@ export default function NoticesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-2">
-          <h1 className="text-[2rem] font-semibold">{t('Notices')}</h1>
-          <p className="text-muted">
-            {manager
-              ? 'Write once, send to the right people, and see who has read it.'
-              : t('Notices from the school office, newest and pinned first.')}
-          </p>
-        </div>
-        {manager ? (
-          <Button variant="primary" onClick={() => go({ ...search, new: '1' })}>
-            <Plus className="size-4" /> New notice
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title={t('Notices')}
+        actions={
+          manager ? (
+            <Button variant="primary" onClick={() => go({ ...search, new: '1' })}>
+              <Plus className="size-4" /> New notice
+            </Button>
+          ) : null
+        }
+      >
+        {manager
+          ? 'Write once, send to the right people, and see who has read it.'
+          : t('Notices from the school office, newest and pinned first.')}
+      </PageHeader>
 
       <Card className="overflow-hidden">
         {manager || showMessages ? (

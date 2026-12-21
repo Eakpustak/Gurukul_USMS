@@ -17,13 +17,15 @@ A new school's home screen opens with **Get your school ready**, a short list of
 
 Each step has a button that opens the right page. It ticks itself as soon as it's done, for example when the first student is added, so there is nothing to mark. A step that doesn't apply to you (say, you don't give teachers logins yet) can be **skipped**; **Undo** brings it back. Steps for parts of the app that are switched off don't appear.
 
-The guide disappears when every step is done. **Hide** takes it off the home screen sooner; **Settings → Setup guide** shows it again. Only the Super Admin sees it, along with anyone whose role can edit the school profile.
+The guide disappears when every step is done. **Hide** takes it off the home screen sooner; **Settings → School details → Setup guide** shows it again. Only the Super Admin sees it, along with anyone whose role can edit the school profile.
 
 ![The setup guide on a new school's home screen](../images/setup-guide.png)
 
 ## School profile
 
-**Settings → School profile** holds the school's name, address, phone, board and affiliation number. They appear on receipts, ID cards, report cards and hall tickets, so check them before printing anything.
+Settings has three tabs: **Academic years** (with admission and receipt numbers), **School details** (profile, logo, Android app) and **Sign-in**.
+
+**Settings → School details** holds the school's name, address, phone, board and affiliation number. They appear on receipts, ID cards, report cards and hall tickets, so check them before printing anything.
 
 **School logo:** press **Upload** and choose a PNG or JPG picture of up to 2 MB. It is saved straight away and prints on every document the school gives out: fee receipts, certificates, report cards, hall tickets, ID cards, payslips, timetables and the privacy papers. **Replace** changes it everywhere at once, also when an old receipt or certificate is printed again.
 
