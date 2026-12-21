@@ -1,21 +1,18 @@
-import { Popover } from 'radix-ui';
-import { LogOut, Moon, Search, Sun, UserRound } from 'lucide-react';
+import { Moon, Search, Sun } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
-import { Avatar, Button, Kbd, Logo, ThemePicker, Tooltip, cn, useTheme } from '@usms/ui';
+import { Avatar, Button, Kbd, Logo, Tooltip, cn, useTheme } from '@usms/ui';
 import { t } from '../../lib/i18n';
 import { NotificationCenter } from './NotificationCenter';
 import type { AuthUser } from '@usms/shared';
 import type { LiveStatus } from '../../lib/stream';
-import { roleLabel } from './roles';
 
 interface Props {
   user: AuthUser;
   live: LiveStatus;
   onPalette: () => void;
-  onSignOut: () => void;
 }
 
-export function TopBar({ user, live, onPalette, onSignOut }: Props) {
+export function TopBar({ user, live, onPalette }: Props) {
   const { resolved, setPref } = useTheme();
   const liveText =
     live === 'live'
@@ -79,7 +76,7 @@ export function TopBar({ user, live, onPalette, onSignOut }: Props) {
 
         <NotificationCenter />
 
-        {/* Phones open the page itself; a wide screen has room for the short menu. */}
+        {/* Phones have no sidebar: the avatar opens the profile. Wide screens have it at the foot of the sidebar (#77). */}
         <Link
           to="/profile"
           className="grid size-11 place-items-center rounded-full focus-visible:outline-none focus-visible:shadow-focus lg:hidden"
@@ -87,53 +84,6 @@ export function TopBar({ user, live, onPalette, onSignOut }: Props) {
           <span className="sr-only">{t('Account')}</span>
           <Avatar name={user.name} />
         </Link>
-        <Popover.Root>
-          <Popover.Trigger asChild>
-            <button
-              id="account-menu"
-              type="button"
-              className="ml-1 hidden size-9 place-items-center rounded-full transition-opacity hover:opacity-80 lg:grid"
-            >
-              <span className="sr-only">{t('Account')}</span>
-              <Avatar name={user.name} />
-            </button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              align="end"
-              sideOffset={8}
-              className="z-50 flex w-72 flex-col rounded-[var(--radius-card)] bg-surface-1 p-1 text-sm shadow-pop motion-pop"
-            >
-              <div className="flex flex-col px-3 py-2.5">
-                <p className="truncate font-medium">{user.name}</p>
-                <p className="truncate text-xs text-muted">
-                  {user.roles.map(roleLabel).join(', ')}
-                </p>
-              </div>
-              <div className="my-1 h-px bg-border" />
-              <div className="flex flex-col gap-2 px-3 py-1.5">
-                <span className="text-muted">{t('Theme')}</span>
-                <ThemePicker label={t('Theme')} text={t} />
-              </div>
-              <div className="my-1 h-px bg-border" />
-              <Popover.Close asChild>
-                <Link
-                  to="/profile"
-                  className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
-                >
-                  <UserRound className="size-4" /> {t('Your profile')}
-                </Link>
-              </Popover.Close>
-              <button
-                type="button"
-                onClick={onSignOut}
-                className="flex h-9 items-center gap-2 rounded-[var(--radius-input)] px-3 text-muted hover:bg-surface-2 hover:text-text"
-              >
-                <LogOut className="size-4" /> {t('Sign out')}
-              </button>
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
       </div>
     </header>
   );

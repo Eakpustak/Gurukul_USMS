@@ -114,6 +114,17 @@ describe('phone bar (UX-006)', () => {
 });
 
 describe('menu groups (UX-005)', () => {
+  it('keeps pages about the person on their profile, not in the menu (#77)', () => {
+    const b = as('teacher');
+    const mods = moduleNav(clientModules, b);
+    expect(mods.filter((m) => m.own).map((m) => m.label)).toEqual([
+      'My payslips',
+      'My service book',
+    ]);
+    const labels = navGroups(mods, adminNav(b)).flatMap((g) => g.items.map((i) => i.label));
+    expect(labels).not.toContain('My payslips');
+    expect(labels).not.toContain('My service book');
+  });
   it('puts every page in one group, in menu order, and drops empty groups', () => {
     const b = boot(true, ['demo:thought:read', 'system:module:read']);
     const groups = navGroups(moduleNav([demo], b), adminNav(b));

@@ -1,10 +1,11 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
-import { cn, Kbd, Logo, Tooltip } from '@usms/ui';
+import { Avatar, cn, Kbd, Logo, Tooltip } from '@usms/ui';
 import { t } from '../../lib/i18n';
 import { iconFor } from '../../lib/icons';
 import { currentEntry, litWhen, type NavEntry, type NavGroup } from './nav';
+import { roleLabel } from './roles';
 
 interface Props {
   schoolName: string;
@@ -12,6 +13,8 @@ interface Props {
   groups: NavGroup[];
   collapsed: boolean;
   onToggleCollapsed: () => void;
+  /** The signed-in person, at the foot of the menu: opens their profile (#77). */
+  user?: { name: string; roles: readonly string[] };
 }
 
 const FOLD_KEY = 'usms.sidebar.groups';
@@ -105,7 +108,7 @@ function Group({
 }
 
 /** The desktop menu: Home and Calendar, then foldable groups. Phones have `PhoneMenu`. */
-export function Sidebar({ schoolName, core, groups, collapsed, onToggleCollapsed }: Props) {
+export function Sidebar({ schoolName, core, groups, collapsed, onToggleCollapsed, user }: Props) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const entries = groups.flatMap((g) => g.items);
   const here = currentEntry(path, entries);
@@ -136,8 +139,9 @@ export function Sidebar({ schoolName, core, groups, collapsed, onToggleCollapsed
           <Item key={i.to} item={i} collapsed={collapsed} />
         ))}
         <div aria-hidden className="mx-2.5 my-2 h-px shrink-0 bg-border" />
+        {/* A group of one keeps its heading too, so no page hangs on its own (#77). */}
         {groups.map((g) =>
-          collapsed || g.items.length === 1 ? (
+          collapsed ? (
             g.items.map((i) => <Item key={i.to} item={i} collapsed={collapsed} here={here} />)
           ) : (
             <Group
@@ -150,6 +154,7 @@ export function Sidebar({ schoolName, core, groups, collapsed, onToggleCollapsed
           ),
         )}
       </div>
+      {user ? <Me user={user} collapsed={collapsed} /> : null}
       <Tooltip
         side="right"
         content={
@@ -173,5 +178,49 @@ export function Sidebar({ schoolName, core, groups, collapsed, onToggleCollapsed
         </button>
       </Tooltip>
     </nav>
+  );
+}
+
+/** The person signed in: their profile has their own pages, theme, password and sign out. */
+function Me({
+  user,
+  collapsed,
+}: {
+  user: { name: string; roles: readonly string[] };
+  collapsed: boolean;
+}) {
+  const roles = user.roles.map((r) => t(roleLabel(r))).join(', ');
+  const link = (
+    <Link
+      to="/profile"
+      className={cn(
+        'flex min-h-12 items-center gap-2.5 rounded-[var(--radius-input)] px-2 text-sm transition-colors hover:bg-surface-2',
+        'data-[status=active]:bg-nav-active data-[status=active]:text-nav-active-text',
+        collapsed && 'justify-center px-0',
+      )}
+    >
+      <Avatar name={user.name} className="size-8 shrink-0" />
+      {collapsed ? (
+        <span className="sr-only">
+          {t('Your profile')}: {user.name}
+        </span>
+      ) : (
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="truncate font-medium">{user.name}</span>
+          <span className="truncate text-xs text-muted">{roles}</span>
+        </span>
+      )}
+    </Link>
+  );
+  return (
+    <div className="border-t border-border pt-2">
+      {collapsed ? (
+        <Tooltip side="right" content={user.name}>
+          {link}
+        </Tooltip>
+      ) : (
+        link
+      )}
+    </div>
   );
 }

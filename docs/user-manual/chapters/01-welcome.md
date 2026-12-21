@@ -58,7 +58,7 @@ If your role needs it, you are asked at every sign-in and can choose **Not now**
 - **Themes**: choose how the app looks from your account menu: Light, Sand or Mist for bright rooms; Dark, Dim, Midnight or Forest for easier evenings; or System to follow your device. Your choice is remembered on that device.
 - **Your school's colours**: buttons, the menu and the cards can be in your school's own colours. Ask EakPustak to set them.
 - **Light too bright?** The Light theme is a soft grey. EakPustak can make it dimmer, cream or bright white for your whole school.
-- **Your profile** has **Change password**, **Two-step sign-in** (staff), **Delete account** (parents) and **Sign out**. Tap your initials at the top right; on a computer, then choose **Your profile**.
+- **Your profile** has **Sign out** beside your name, **Your pages** (such as **My payslips** and **My service book**), the theme, **Change password**, **Two-step sign-in** (staff) and **Delete account** (parents). On a phone, tap your initials at the top right; on a computer, click your name at the foot of the menu on the left.
 
 ![Search finds students, staff and pages from anywhere](../images/search.png)
 

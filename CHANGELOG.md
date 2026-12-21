@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
+- **Your profile at the foot of the menu** (#77): on a computer, your name and role sit at the bottom of the left menu and open your profile; the avatar menu in the top bar is gone. **Sign out** is beside your name on the profile. **My payslips** and **My service book** moved from the menu to **Your pages** on the profile, and a menu group with one page keeps its heading.
 - **Diary and Homework open their own page in the parent app** (#87): the bottom bar used to scroll the home down to the card. Each now opens on a page of its own (`/family/diary.child`, `/family/homework.child`) for the same child, with the child switcher and a way back to Home.
 - **The first page loads less** (UX-022): 310 → 258 kB compressed. Permission keys no longer pull every form's rules into the first page, and the QR maker and ⌘K search load when they are used.
 - **Phones on their side keep the page** (M11): the top bar scrolls away and the bottom bar is one slim row. The staff attendance register is cards on a phone, so the note box is no longer off the screen. Transport riders come a part at a time, and each module card folds its "Used by" list behind one button.
