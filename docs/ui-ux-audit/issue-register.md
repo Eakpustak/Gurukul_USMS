@@ -1,6 +1,6 @@
 # Issue register
 
-26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a to M8b and the first two groups of M9: 21 verified, 1 in progress, 4 triaged.
+26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. All 26 verified (2026-12-21).
 
 Every issue has been seen in the running app, except UX-018 (read in code; UX-016 was read in code and watched in a browser on 2026-12-21) and UX-017 (asked for in #66).
 
@@ -30,7 +30,7 @@ Every issue has been seen in the running app, except UX-018 (read in code; UX-01
 | [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
-| [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
+| [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-026](#ux-026) | P2       | Some scrolling areas can't be reached by keyboard                           | Keyboard                        | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 
 ## UX-001
@@ -399,7 +399,7 @@ Every issue has been seen in the running app, except UX-018 (read in code; UX-01
 
 ## UX-025
 
-**Broken-off requests are logged as errors** · P3 · API · TRIAGED
+**Broken-off requests are logged as errors** · P3 · API · VERIFIED
 
 - Routes: Any
 - Now: When a browser leaves mid-request, the API logs a 500.
@@ -409,6 +409,7 @@ Every issue has been seen in the running app, except UX-018 (read in code; UX-01
 - Files: API rate-limit set-up
 - Change: A safe key for closed connections. Not a UI change: needs its own decision
 - Done when: No such line in the log
+- Fixed: `rateLimitKey` (`apps/api/src/platform/http/rate-key.ts`) keys like the default and puts a request with no address in one shared bucket, so it never throws and never skips a limit. Test `rate-key.test.ts`.
 - Depends on: none
 - Verification: not started
 

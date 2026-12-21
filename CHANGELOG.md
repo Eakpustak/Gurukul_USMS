@@ -37,6 +37,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **A browser leaving mid-request no longer logs a server error** (UX-025): the rate limiter read an address the closed connection no longer had. Such requests now share one bucket; nobody gets past their own limit.
 - **Notification links with a tab** (such as Leave requests or Corrections) opened the page without the tab; the staff library reminder linked to a page that didn't exist.
 - **A sent SMS no longer shows `{#var#}`** (UX-024): its text shows the fixed words that were filled in, and per-child values by name, such as [Child's first name].
 - **"Current" no longer runs into the year's dates on phones** (UX-024): the dates sit under the year's name.
