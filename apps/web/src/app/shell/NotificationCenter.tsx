@@ -74,7 +74,7 @@ export function NotificationCenter() {
           <Popover.Content
             align="end"
             sideOffset={8}
-            className="z-50 flex w-[min(92vw,380px)] flex-col rounded-[var(--radius-card)] bg-surface-1 shadow-pop animate-rise motion-reduce:animate-none"
+            className="z-50 flex w-[min(92vw,380px)] flex-col rounded-[var(--radius-card)] bg-surface-1 shadow-pop motion-pop"
           >
             <div className="flex items-center gap-1 border-b border-border px-2 py-2">
               <Segmented

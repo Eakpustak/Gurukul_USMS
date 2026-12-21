@@ -61,8 +61,8 @@ export function CommandPalette({ open, onOpenChange, pages, commands, onSignOut 
       filter={(value, search, keywords) =>
         value.startsWith('person:') ? 2 : defaultFilter(value, search, keywords)
       }
-      overlayClassName="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]"
-      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[min(92vw,600px)] -translate-x-1/2 overflow-hidden rounded-[var(--radius-dialog)] bg-surface-1 shadow-pop animate-rise"
+      overlayClassName="motion-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]"
+      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[min(92vw,600px)] -translate-x-1/2 overflow-hidden rounded-[var(--radius-dialog)] bg-surface-1 shadow-pop motion-pop"
     >
       <div className="flex items-center gap-3 border-b border-border px-4">
         <Search className="size-4 text-muted" aria-hidden />

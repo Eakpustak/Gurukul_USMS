@@ -101,3 +101,17 @@ it('a text box is as tall as its rows, never the height of a one-line field', ()
   expect(box.className).toContain('h-auto');
   expect(box.className).not.toMatch(/(^|\s)(touch:)?h-1[02](\s|$)/);
 });
+
+describe('movement (UX-016)', () => {
+  it('a dialog and its dim layer carry the in and out movement', () => {
+    render(
+      <Dialog open>
+        <DialogContent title="Move">x</DialogContent>
+      </Dialog>,
+    );
+    const panel = screen.getByRole('dialog');
+    expect(panel.className).toContain('motion-dialog');
+    expect(panel.getAttribute('data-state')).toBe('open');
+    expect(document.querySelector('.motion-overlay')).not.toBeNull();
+  });
+});

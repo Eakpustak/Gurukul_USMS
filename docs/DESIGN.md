@@ -95,6 +95,8 @@ The root size is the reader's browser size (`html { font-size: 100% }`, 16px by 
 ### Motion rules
 
 - Durations: 120 (hover) / 200 (UI, popovers, page rise 4 px). Easing `--ease-out`. No springy overshoot.
+- Phones on their side (`short:` variant, under 480 px tall): the top bar scrolls away with the page and the bottom bar is one row, icon beside label, so the page keeps its room.
+- Short in, shorter out, from its own edge: `motion-pop` (menus, popovers, the command palette: 160 / 120 ms), `motion-dialog` (a sheet from the bottom on phones 240 / 180 ms, a 4 px rise in the middle from 640 px 200 / 140 ms), `motion-sheet` (the phone menu, 240 / 180 ms), `motion-overlay` (the dim layer). Radix waits for the closing animation. Timings: `docs/ui-ux-audit/design-system.md`.
 - Motion answers an action (open, toggle, confirm); nothing loops in the background.
 - Never animate layout-heavy tables; never block interaction.
 - **Always** honour `prefers-reduced-motion`.

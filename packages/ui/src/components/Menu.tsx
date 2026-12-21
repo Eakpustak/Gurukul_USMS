@@ -23,7 +23,7 @@ export function Menu({
         <RMenu.Content
           align={align}
           sideOffset={4}
-          className="z-50 min-w-52 rounded-[var(--radius-input)] border border-border bg-surface-1 p-1 text-sm shadow-pop animate-rise"
+          className="z-50 min-w-52 rounded-[var(--radius-input)] border border-border bg-surface-1 p-1 text-sm shadow-pop motion-pop"
         >
           {children}
         </RMenu.Content>

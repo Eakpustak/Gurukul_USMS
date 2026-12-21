@@ -85,12 +85,12 @@ export function FormActions({ children, className }: { children: ReactNode; clas
 export function DialogContent({ title, description, children, footer, className }: ContentProps) {
   return (
     <RDialog.Portal>
-      <RDialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
+      <RDialog.Overlay className="motion-overlay fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
       <Panel
         className={cn(
           // Phones: from the bottom edge, as tall as the form needs, up to the whole screen.
           'fixed inset-x-0 bottom-0 z-50 flex w-full flex-col gap-4 overflow-y-auto bg-surface-1 p-5 shadow-pop',
-          'max-h-[calc(100dvh-env(safe-area-inset-top))] rounded-t-[var(--radius-dialog)] animate-rise',
+          'max-h-[calc(100dvh-env(safe-area-inset-top))] rounded-t-[var(--radius-dialog)] motion-dialog',
           'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[90dvh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-dialog)] sm:p-6',
           'focus-visible:outline-none',
           className,

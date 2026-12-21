@@ -18,7 +18,7 @@ interface Props {
 }
 
 const TAB =
-  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] text-muted transition-colors data-[status=active]:text-nav-active-text data-[state=open]:text-nav-active-text';
+  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] short:min-h-11 short:flex-row short:gap-2 text-muted transition-colors data-[status=active]:text-nav-active-text data-[state=open]:text-nav-active-text';
 
 /** Phones and tablets: the bar at the bottom, and everything else on a full screen behind More. */
 export function PhoneNav({ bar, core, groups, user }: Props) {
@@ -61,7 +61,7 @@ export function PhoneNav({ bar, core, groups, user }: Props) {
       <RDialog.Portal>
         <RDialog.Content
           aria-describedby={undefined}
-          className="fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-bg pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none animate-rise motion-reduce:animate-none lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto overscroll-contain bg-bg pb-[calc(1.5rem+env(safe-area-inset-bottom))] outline-none motion-sheet lg:hidden"
         >
           <div className="sticky top-0 z-10 flex min-h-14 shrink-0 items-center justify-between border-b border-border bg-bg pl-4 pr-2">
             <RDialog.Title className="text-lg font-semibold">{t('Menu')}</RDialog.Title>

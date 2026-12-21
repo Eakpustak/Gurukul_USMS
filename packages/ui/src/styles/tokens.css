@@ -185,6 +185,8 @@
 
 /* Fingers, not a mouse: DESIGN §10 asks for 44 px. */
 @custom-variant touch (@media (pointer: coarse));
+/* A phone on its side: under 480 px of height the bars give the page its room back (M11). */
+@custom-variant short (@media (height < 30rem));
 
 @theme inline {
   --color-bg: var(--bg);
@@ -332,6 +334,74 @@ fieldset {
     width: 1.5rem;
     height: 1.5rem;
     flex-shrink: 0;
+  }
+}
+
+/* Movement (UX-016, timings in docs/ui-ux-audit/design-system.md): short in, shorter out, each from
+   its own edge. Radix keeps a closing dialog or menu until its `data-state=closed` animation ends.
+   With reduced motion the rule below makes all of it instant. */
+@keyframes sink {
+  to {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@layer components {
+  /* Menus and popovers: 160 ms in, 120 ms out. */
+  .motion-pop {
+    animation: rise 160ms var(--ease-out) both;
+  }
+  .motion-pop[data-state='closed'] {
+    animation: sink 120ms ease-in both;
+  }
+  /* The dim layer behind a dialog. */
+  .motion-overlay {
+    animation: fade-in 200ms var(--ease-out) both;
+  }
+  .motion-overlay[data-state='closed'] {
+    animation: fade-out 140ms ease-in both;
+  }
+  /* A whole-screen panel from the bottom bar (phone menu): slides up and back down. */
+  .motion-sheet {
+    animation: sheet-in 240ms var(--ease-out) both;
+  }
+  .motion-sheet[data-state='closed'] {
+    animation: sheet-out 180ms ease-in both;
+  }
+  /* A dialog: a sheet from the bottom edge on phones, a 4 px rise in the middle elsewhere. */
+  .motion-dialog {
+    animation: sheet-in 240ms var(--ease-out) both;
+  }
+  .motion-dialog[data-state='closed'] {
+    animation: sheet-out 180ms ease-in both;
+  }
+  @media (width >= 40rem) {
+    .motion-dialog {
+      animation: rise 200ms var(--ease-out) both;
+    }
+    .motion-dialog[data-state='closed'] {
+      animation: sink 140ms ease-in both;
+    }
   }
 }
 
