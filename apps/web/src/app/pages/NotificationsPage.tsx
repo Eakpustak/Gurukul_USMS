@@ -4,7 +4,7 @@ import { Card, ErrorState, PageHeader, Segmented } from '@usms/ui';
 import { hasPermission, useBootstrap } from '../../lib/bootstrap';
 import { t } from '../../lib/i18n';
 import { useNotifications } from '../../lib/queries';
-import { ActivityFeed, MarkAllRead, MyNotifications } from '../shell/NotificationCenter';
+import { ActivityFeed, MarkAllRead, MyNotifications } from '../shell/NotificationPanel';
 
 /**
  * Every notification on one page: where the bell goes on a phone (#66), and "See all" on a wide

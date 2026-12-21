@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 /**
  * A school's own colours (ADR-028), chosen by EakPustak in the console. Any colour may be chosen:
  * the shades on screen are worked out here so text and controls always pass WCAG AA.
@@ -7,25 +5,36 @@ import { z } from 'zod';
  *   secondary: the selected page in the menu
  *   tertiary:  cards on the dashboard and the parent home
  * Green, amber and red keep their meaning and are never changed.
+ *
+ * No zod here: the web shell reads remembered colours on first paint, and zod would add 26 kB to
+ * the first page (UX-022). The schemas are in schemas/school-colours.ts.
  */
-export const HexColourSchema = z
-  .string()
-  .toLowerCase()
-  .regex(/^#[0-9a-f]{6}$/, 'A colour like #0a72ef');
-export const SchoolColoursSchema = z.object({
-  primary: HexColourSchema,
-  secondary: HexColourSchema,
-  tertiary: HexColourSchema,
-});
-export type SchoolColours = z.infer<typeof SchoolColoursSchema>;
+export interface SchoolColours {
+  primary: string;
+  secondary: string;
+  tertiary: string;
+}
+
+/** `#0a72ef`: six hex digits, lower case. */
+export const HEX_COLOUR = /^#[0-9a-f]{6}$/;
+
+export const isSchoolColours = (v: unknown): v is SchoolColours =>
+  !!v &&
+  typeof v === 'object' &&
+  (['primary', 'secondary', 'tertiary'] as const).every((k) => {
+    const c = (v as Record<string, unknown>)[k];
+    return typeof c === 'string' && HEX_COLOUR.test(c);
+  });
 
 /**
  * The background of the Light theme at a school (ADR-029). `soft` is the default: plain white is
  * too bright for many people. The shades are in packages/ui tokens.css (`data-light`).
  */
 export const LIGHT_SHADES = ['soft', 'dim', 'warm', 'white'] as const;
-export const LightShadeSchema = z.enum(LIGHT_SHADES);
-export type LightShade = z.infer<typeof LightShadeSchema>;
+export type LightShade = (typeof LIGHT_SHADES)[number];
+
+export const isLightShade = (v: unknown): v is LightShade =>
+  (LIGHT_SHADES as readonly unknown[]).includes(v);
 
 export const SCHOOL_COLOUR_PRESETS: ReadonlyArray<{ name: string; colours: SchoolColours }> = [
   {

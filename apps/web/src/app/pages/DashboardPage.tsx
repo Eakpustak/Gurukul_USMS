@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { Activity, ArrowUpRight, Blocks } from 'lucide-react';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { CORE_PERMISSIONS, type Bootstrap } from '@usms/shared';
@@ -15,7 +15,6 @@ import { enabledModules, useModuleDashboards } from '../dashboard/data';
 import { QuickActions, TodaysNumbers, WaitingForYou } from '../dashboard/parts';
 import type { ClientWidget } from '../module-kit';
 import { SetupGuideCard } from '../SetupGuide';
-import { isPortal } from '../shell/nav';
 
 function Tile({
   title,
@@ -149,13 +148,6 @@ function ActivityTile({ moduleName }: { moduleName: (k: string) => string }) {
   );
 }
 
-/** Parents (portal roles only) land on their family home instead of the staff dashboard. */
-export function DashboardPage() {
-  const { user } = useAuth();
-  if (isPortal(user?.roles)) return <Navigate to={'/family' as string} replace />;
-  return <StaffDashboard />;
-}
-
 const place = (w: ClientWidget, b: Bootstrap | undefined) =>
   w.teaching && !b?.user.roles.some((r) => r === 'teacher' || r === 'class_teacher')
     ? 1000
@@ -171,7 +163,8 @@ const panelWidgets = (b: Bootstrap | undefined) =>
  * Staff home (design decision 5): what waits for this person, today's numbers, their quick
  * actions, then the modules' tiles. How the system is doing is the Super Admin's business only.
  */
-function StaffDashboard() {
+/** The staff dashboard; HomePage sends parents to their family home before this loads. */
+export function StaffDashboard() {
   const { user } = useAuth();
   const { data: boot } = useBootstrap();
   const parts = useModuleDashboards(boot);

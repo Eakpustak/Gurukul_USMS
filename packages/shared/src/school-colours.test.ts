@@ -4,10 +4,12 @@ import {
   HARDEST_SURFACES,
   mixColours,
   SCHOOL_COLOUR_PRESETS,
+  isLightShade,
+  isSchoolColours,
   schoolColourTokens,
-  SchoolColoursSchema,
   type ThemeMode,
 } from './school-colours.js';
+import { LightShadeSchema, SchoolColoursSchema } from './schemas/school-colours.js';
 
 const awkward = ['#ffffff', '#000000', '#ffff00', '#00ff00', '#0000ff', '#808080', '#ff0000'];
 const all = [
@@ -51,5 +53,26 @@ describe('school colours', () => {
     expect(SchoolColoursSchema.parse(ok).primary).toBe('#0a72ef');
     for (const bad of ['red', '#fff', '#0a72ef;}', 'url(x)'])
       expect(SchoolColoursSchema.safeParse({ ...ok, primary: bad }).success).toBe(false);
+  });
+});
+
+describe('plain checks agree with the schemas (UX-022: no zod on the first page)', () => {
+  const colours = [
+    { primary: '#1d4ed8', secondary: '#0e7490', tertiary: '#d97706' },
+    { primary: '#1D4ED8', secondary: '#0e7490', tertiary: '#d97706' },
+    { primary: '#1d4ed8', secondary: '#0e7490' },
+    { primary: 'blue', secondary: '#0e7490', tertiary: '#d97706' },
+    null,
+    'x',
+  ];
+  it('school colours', () => {
+    // Upper case is lowered by the schema; a remembered value was stored after it, so lower only.
+    expect(colours.map(isSchoolColours)).toEqual([true, false, false, false, false, false]);
+    expect(SchoolColoursSchema.safeParse(colours[0]).success).toBe(true);
+    for (const c of colours.slice(2)) expect(SchoolColoursSchema.safeParse(c).success).toBe(false);
+  });
+  it('light shade', () => {
+    for (const v of ['soft', 'dim', 'warm', 'white', 'grey', null, 3])
+      expect(isLightShade(v)).toBe(LightShadeSchema.safeParse(v).success);
   });
 });

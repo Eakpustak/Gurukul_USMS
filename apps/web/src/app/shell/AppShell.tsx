@@ -1,6 +1,6 @@
 import { Outlet } from '@tanstack/react-router';
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { cn, Dialog, DialogContent, ErrorState, Kbd, useTheme } from '@usms/ui';
+import { cn, ErrorState, useTheme } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useLeaveWhenSignedOut } from './leave';
 import { useBootstrap, hasPermission } from '../../lib/bootstrap';
@@ -17,12 +17,23 @@ import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { useShortcuts } from './useShortcuts';
 import { PageSkeleton } from './ModuleGate';
-import { TwoStepScreen } from './TwoStepSetup';
-import { SetPasswordScreen } from './SetPasswordScreen';
 
 /** cmdk and the palette are not needed until someone searches (UX-022). */
 const CommandPalette = lazy(() =>
   import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
+
+/** Shown once to a few people, so kept off the first page with their form schemas (UX-022). */
+const SetPasswordScreen = lazy(() =>
+  import('./SetPasswordScreen').then((m) => ({ default: m.SetPasswordScreen })),
+);
+const TwoStepScreen = lazy(() =>
+  import('./TwoStepSetup').then((m) => ({ default: m.TwoStepScreen })),
+);
+
+/** The `?` list; radix Dialog stays off the first page (UX-022). */
+const ShortcutsHelp = lazy(() =>
+  import('./ShortcutsHelp').then((m) => ({ default: m.ShortcutsHelp })),
 );
 
 const COLLAPSE_KEY = 'usms.sidebar.collapsed';
@@ -54,6 +65,10 @@ export function AppShell() {
     if (palette) setPaletteUsed(true);
   }, [palette]);
   const [help, setHelp] = useState(false);
+  const [helpUsed, setHelpUsed] = useState(false);
+  useEffect(() => {
+    if (help) setHelpUsed(true);
+  }, [help]);
 
   useEffect(() => localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'), [collapsed]);
 
@@ -94,17 +109,23 @@ export function AppShell() {
   }, []);
 
   if (shownUser?.mustChangePassword) {
-    return <SetPasswordScreen name={shownUser.name} onSignOut={() => void signOut()} />;
+    return (
+      <Suspense fallback={<PageSkeleton />}>
+        <SetPasswordScreen name={shownUser.name} onSignOut={() => void signOut()} />
+      </Suspense>
+    );
   }
 
   if (shownUser && askTwoStep) {
     return (
-      <TwoStepScreen
-        dueAt={askTwoStep}
-        onDone={() => setAskTwoStep(null)}
-        onSkip={skipTwoStep}
-        onSignOut={() => void signOut()}
-      />
+      <Suspense fallback={<PageSkeleton />}>
+        <TwoStepScreen
+          dueAt={askTwoStep}
+          onDone={() => setAskTwoStep(null)}
+          onSkip={skipTwoStep}
+          onSignOut={() => void signOut()}
+        />
+      </Suspense>
     );
   }
 
@@ -176,41 +197,11 @@ export function AppShell() {
         </Suspense>
       ) : null}
 
-      <Dialog open={help} onOpenChange={setHelp}>
-        <DialogContent
-          title="Keyboard shortcuts"
-          description="Work faster without leaving the keyboard."
-        >
-          <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-3 text-sm">
-            <dt>Search or jump anywhere</dt>
-            <dd className="flex gap-1">
-              <Kbd>⌘</Kbd>
-              <Kbd>K</Kbd>
-            </dd>
-            {pages
-              .filter((p) => p.shortcut)
-              .map((p) => (
-                <div key={p.to} className="contents">
-                  <dt>Go to {p.label}</dt>
-                  <dd className="flex gap-1">
-                    {p.shortcut!.split(' ').map((k) => (
-                      <Kbd key={k}>{k}</Kbd>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            <dt>Collapse or expand the sidebar</dt>
-            <dd className="flex gap-1">
-              <Kbd>⌘</Kbd>
-              <Kbd>B</Kbd>
-            </dd>
-            <dt>Show this list</dt>
-            <dd>
-              <Kbd>?</Kbd>
-            </dd>
-          </dl>
-        </DialogContent>
-      </Dialog>
+      {helpUsed ? (
+        <Suspense fallback={null}>
+          <ShortcutsHelp open={help} onOpenChange={setHelp} pages={pages} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

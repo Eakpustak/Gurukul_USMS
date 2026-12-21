@@ -27,7 +27,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | IN_PROGRESS |
 | [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
-| [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | IN_PROGRESS |
+| [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | IN_PROGRESS |
 | [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
@@ -350,7 +350,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-022
 
-**First load is over our own limit** · P2 · All · IN_PROGRESS
+**First load is over our own limit** · P2 · All · VERIFIED
 
 - Routes: All
 - Now: 308 kB compressed before the first page; DESIGN.md allows 180 kB.
@@ -362,6 +362,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Done when: Measured again after each milestone
 - Depends on: none
 - Verification: 2026-12-21, production build, gzip of every file `index.html` loads: 310 → 257.5 kB (JS 241, CSS 17). Permission keys moved out of the schema files into `permission-keys/` (every schema file rode along because `permissions.ts` reads all keys: −40 kB), the QR maker and the command palette load when used (−13 kB). Still over 180: React DOM is about 60 kB of it, and Zod (25 kB) stays because sign-in, the password form and school colours check with it. Marking Zod's builders pure in the bundler was tried and made it larger. Reaching 180 needs a decision: a new limit, or forms that check without Zod on the first page
+- Verification: 2026-12-21, same measure: JS 241 → 167 kB (CSS 17), under the 180 kB limit. Zod left the first page without changing any form: school colours are checked by plain functions (`isSchoolColours`, `isLightShade`; schemas moved to `schemas/school-colours.ts`), and sign-in, the set-password and two-step screens load as their own chunks (−26 kB). The staff dashboard loads apart from the shell behind `HomePage`, so parents never fetch it (−6 kB). sonner loads at the first toast or when the browser is idle (`toast` in `packages/ui` stands in, −8 kB). The bell's short list, the radix tooltip, the phone's More sheet and the shortcut list load after the shell; each shows the same button meanwhile (−24 kB: radix Popover / Tooltip / Dialog, floating-ui, scroll lock).
 
 ## UX-023
 

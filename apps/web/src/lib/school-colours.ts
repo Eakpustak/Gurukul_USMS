@@ -1,7 +1,7 @@
 import {
-  LightShadeSchema,
+  isLightShade,
+  isSchoolColours,
   schoolColourTokens,
-  SchoolColoursSchema,
   type LightShade,
   type SchoolColours,
 } from '@usms/shared';
@@ -15,8 +15,9 @@ export const themeColours = (c: SchoolColours | null): ThemeColours | null =>
 
 export function rememberedColours(): ThemeColours | null {
   try {
-    const saved = SchoolColoursSchema.safeParse(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
-    return saved.success ? themeColours(saved.data) : null;
+    // Plain check, not the zod schema: this runs on first paint (UX-022).
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return isSchoolColours(saved) ? themeColours(saved) : null;
   } catch {
     return null;
   }
@@ -35,7 +36,8 @@ const LIGHT_KEY = 'usms.school-light';
 
 export function rememberedLight(): LightShade {
   try {
-    return LightShadeSchema.catch('soft').parse(localStorage.getItem(LIGHT_KEY));
+    const saved = localStorage.getItem(LIGHT_KEY);
+    return isLightShade(saved) ? saved : 'soft';
   } catch {
     return 'soft';
   }

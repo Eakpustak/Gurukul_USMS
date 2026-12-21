@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LightShadeSchema, SchoolColoursSchema } from '../school-colours.js';
+import { LightShadeSchema, SchoolColoursSchema } from './school-colours.js';
 import {
   GoogleSignInSchema,
   LoginBodySchema,
