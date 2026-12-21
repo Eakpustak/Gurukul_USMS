@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import QRCode from 'qrcode';
+import { useSearch } from '@tanstack/react-router';
 import {
-  Activity,
   Building2,
   Check,
   Copy,
@@ -47,8 +47,10 @@ import {
   cn,
   toast,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
+import { PageTabs } from '../lib/PageTabs';
 import { AppVersionCard } from './AppVersionCard';
 import { BillingCatalogue, SchoolPlanDialog } from './BillingPanel';
 import { SchoolColoursDialog } from './SchoolColoursDialog';
@@ -378,18 +380,20 @@ function FirstPassword({ name }: { name: string }) {
 /* ── Console ──────────────────────────────────────────────────────────────────────────── */
 
 const TABS = [
-  { key: 'schools', label: 'Schools', Icon: Building2 },
-  { key: 'services', label: 'Services', Icon: Plug },
-  { key: 'billing', label: 'Billing', Icon: IndianRupee },
-  { key: 'security', label: 'My security', Icon: ShieldCheck },
-  { key: 'activity', label: 'Activity', Icon: Activity },
+  { key: 'schools', label: 'Schools' },
+  { key: 'services', label: 'Services' },
+  { key: 'billing', label: 'Billing' },
+  { key: 'security', label: 'My security' },
+  { key: 'activity', label: 'Activity' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
 function Console() {
   const me = useOperator().data!;
   const out = useSignOut();
-  const [tab, setTab] = useState<Tab>('schools');
+  // In the address, so a reload or the back button keeps the section.
+  const asked = (useSearch({ strict: false }) as { tab?: string }).tab;
+  const tab: Tab = TABS.find((t) => t.key === asked)?.key ?? 'schools';
   return (
     <Frame
       top={
@@ -401,36 +405,25 @@ function Console() {
         </>
       }
     >
-      <nav aria-label="Console" className="mb-6 flex gap-1 border-b border-border print:hidden">
-        {TABS.map(({ key, label, Icon }) => (
-          <button
-            key={key}
-            type="button"
-            aria-current={tab === key ? 'page' : undefined}
-            onClick={() => setTab(key)}
-            className={cn(
-              '-mb-px flex items-center gap-2 border-b-2 px-3 py-2 text-sm transition-colors',
-              tab === key
-                ? 'border-brand font-medium text-text'
-                : 'border-transparent text-muted hover:text-text',
-            )}
-          >
-            <Icon className="size-4" aria-hidden />
-            {label}
-          </button>
-        ))}
-      </nav>
+      <div className="mb-6">
+        <PageTabs
+          label="Console"
+          tabs={TABS.map(({ key, label }) => ({
+            to: '/platform',
+            label,
+            search: { tab: key },
+            open: key === tab,
+          }))}
+        />
+      </div>
       {tab === 'schools' ? (
         <Schools />
       ) : tab === 'services' ? (
         <section className="flex flex-col gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-[-0.02em]">Services</h1>
-            <p className="text-sm text-muted">
-              The platform default every school uses. A school can have its own from its row on
-              Schools → Services.
-            </p>
-          </div>
+          <PageHeader title="Services">
+            The platform default every school uses. A school can have its own from its row on
+            Schools → Services.
+          </PageHeader>
           <ServicesPanel />
           <AppVersionCard />
         </section>
@@ -470,17 +463,16 @@ function Schools() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Schools</h1>
-          <p className="text-sm text-muted">
-            Counts only. What's inside a school stays with the school.
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <Plus aria-hidden /> Add school
-        </Button>
-      </div>
+      <PageHeader
+        title="Schools"
+        actions={
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            <Plus aria-hidden /> Add school
+          </Button>
+        }
+      >
+        Counts only. What's inside a school stays with the school.
+      </PageHeader>
 
       {q.isPending ? (
         <Skeleton className="h-64" />
@@ -495,7 +487,7 @@ function Schools() {
       ) : (
         <Card className="overflow-hidden p-0">
           <TableScroll>
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="table-cards w-full min-w-[760px] text-sm">
               <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
                 <tr>
                   <th className="px-4 py-2.5 font-medium">School</th>
@@ -519,7 +511,7 @@ function Schools() {
                       <p className="font-medium">{s.name}</p>
                       <p className="font-mono text-xs text-muted">{address(s.slug)}</p>
                     </td>
-                    <td className="px-3 py-3">
+                    <td data-label="Status" className="px-3 py-3">
                       {s.deleteAfter ? (
                         <Badge tone="danger">Deleting {date.format(new Date(s.deleteAfter))}</Badge>
                       ) : (
@@ -528,14 +520,22 @@ function Schools() {
                         </Badge>
                       )}
                     </td>
-                    <td className="px-3 py-3">
+                    <td data-label="Setup" className="px-3 py-3">
                       <SetupProgress done={s.setup.done} total={s.setup.total} />
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{s.students}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{s.staff}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{s.logins}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{s.modulesOn}</td>
-                    <td className="px-3 py-3">
+                    <td data-label="Students" className="px-3 py-3 text-right tabular-nums">
+                      {s.students}
+                    </td>
+                    <td data-label="Staff" className="px-3 py-3 text-right tabular-nums">
+                      {s.staff}
+                    </td>
+                    <td data-label="Logins" className="px-3 py-3 text-right tabular-nums">
+                      {s.logins}
+                    </td>
+                    <td data-label="Modules on" className="px-3 py-3 text-right tabular-nums">
+                      {s.modulesOn}
+                    </td>
+                    <td data-label="Plan" className="px-3 py-3">
                       {s.plan ? (
                         <>
                           <p>{s.plan.packageName}</p>
@@ -547,7 +547,7 @@ function Schools() {
                         <span className="text-muted">None</span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-muted">
+                    <td data-label="Last sign-in" className="px-3 py-3 text-muted">
                       {s.lastSignInAt ? dateTime.format(new Date(s.lastSignInAt)) : 'Never'}
                     </td>
                     <td className="px-3 py-3">
@@ -1003,30 +1003,33 @@ function RenameSchool({ school, onClose }: { school: PlatformSchool | null; onCl
 function Security() {
   const me = useOperator().data!;
   return (
-    <section className="grid gap-4 md:grid-cols-2">
-      <Card className="flex flex-col gap-4 p-5">
-        <div className="flex items-center gap-2">
-          <KeyRound className="size-4 text-muted" aria-hidden />
-          <h2 className="font-semibold">Password</h2>
-        </div>
-        <p className="text-sm text-muted">Changing it signs you out everywhere else.</p>
-        <PasswordForm
-          submitLabel="Change password"
-          onDone={() => toast.success('Password changed')}
-        />
-      </Card>
-      <Card className="flex flex-col gap-4 p-5">
-        <div className="flex items-center justify-between gap-2">
+    <section className="flex flex-col gap-4">
+      <PageHeader title="My security">Your own password and authenticator app.</PageHeader>
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card className="flex flex-col gap-4 p-5">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="size-4 text-muted" aria-hidden />
-            <h2 className="font-semibold">Authenticator app</h2>
+            <KeyRound className="size-4 text-muted" aria-hidden />
+            <h2 className="font-semibold">Password</h2>
           </div>
-          <Badge tone={me.totpEnabled ? 'success' : 'neutral'}>
-            {me.totpEnabled ? 'On' : 'Off'}
-          </Badge>
-        </div>
-        {me.totpEnabled ? <TotpOff /> : <TotpOn />}
-      </Card>
+          <p className="text-sm text-muted">Changing it signs you out everywhere else.</p>
+          <PasswordForm
+            submitLabel="Change password"
+            onDone={() => toast.success('Password changed')}
+          />
+        </Card>
+        <Card className="flex flex-col gap-4 p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="size-4 text-muted" aria-hidden />
+              <h2 className="font-semibold">Authenticator app</h2>
+            </div>
+            <Badge tone={me.totpEnabled ? 'success' : 'neutral'}>
+              {me.totpEnabled ? 'On' : 'Off'}
+            </Badge>
+          </div>
+          {me.totpEnabled ? <TotpOff /> : <TotpOn />}
+        </Card>
+      </div>
     </section>
   );
 }
@@ -1174,10 +1177,7 @@ function ActivityList() {
   const q = useActivity();
   return (
     <section className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-[-0.02em]">Activity</h1>
-        <p className="text-sm text-muted">The last 100 things operators did.</p>
-      </div>
+      <PageHeader title="Activity">The last 100 things operators did.</PageHeader>
       {q.isPending ? (
         <Skeleton className="h-64" />
       ) : q.isError ? (

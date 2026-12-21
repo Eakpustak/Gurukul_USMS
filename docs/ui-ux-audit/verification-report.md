@@ -144,6 +144,12 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - The audit found no page-specific issue on these routes (shared ones only), and nothing else changed in them.
 - Web tests 113 of 113 (the account deletion and payment tests now render inside `ThemeProvider`, as the app does), types and lint clean. No browser run; not on a real phone.
 
+## Platform console (M9, last group, 2026-12-21)
+
+- The audit saw only the console's sign-in (no operator session). Read from the code: the section strip was hand-made buttons without arrow keys or sliding, and lost its place on reload; the schools (760 px), packages and add-ons (720 px) and invoices (720 px) tables slid sideways on phones.
+- Now: `PageTabs` with `?tab=`, `PageHeader` per section (My security gained one), and `table-cards` with labels on the three tables. The printable tax invoice is unchanged.
+- Web tests 113 of 113, types and lint clean. No browser run with an operator session; not on a real phone.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

@@ -60,7 +60,7 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
             </EmptyState>
           ) : (
             <TableScroll>
-              <table className="w-full min-w-[720px] text-sm">
+              <table className="table-cards w-full min-w-[720px] text-sm">
                 <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
                   <tr>
                     <th className="px-4 py-2.5 font-medium">Invoice</th>
@@ -84,19 +84,25 @@ export function InvoicesCard({ onOpen }: { onOpen: (inv: Invoice) => void }) {
                           {i.number}
                         </button>
                       </td>
-                      <td className="px-3 py-3">{i.schoolName}</td>
-                      <td className="px-3 py-3">{fmt(i.issuedOn)}</td>
-                      <td className="px-3 py-3 text-muted">{forWhat(i)}</td>
-                      <td className="px-3 py-3 text-right tabular-nums">
+                      <td data-label="School" className="px-3 py-3">
+                        {i.schoolName}
+                      </td>
+                      <td data-label="Date" className="px-3 py-3">
+                        {fmt(i.issuedOn)}
+                      </td>
+                      <td data-label="For" className="px-3 py-3 text-muted">
+                        {forWhat(i)}
+                      </td>
+                      <td data-label="Total" className="px-3 py-3 text-right tabular-nums">
                         {formatPaise(i.totalPaise)}
                       </td>
-                      <td className="px-3 py-3 text-muted">
+                      <td data-label="Due" className="px-3 py-3 text-muted">
                         {fmt(i.payBy)}
                         {i.payBy !== i.dueOn ? (
                           <span className="block text-xs">extended from {fmt(i.dueOn)}</span>
                         ) : null}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-label="Status" className="px-4 py-3">
                         <Badge tone={STATUS_TONE[i.balance.status]}>
                           {INVOICE_STATUS_LABEL[i.balance.status]}
                         </Badge>

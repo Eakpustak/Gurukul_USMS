@@ -28,6 +28,7 @@ import {
   DateInput,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { InvoiceDetailsCard } from './InvoiceDetailsCard';
@@ -95,7 +96,7 @@ export function BillingCatalogue() {
       </EmptyState>
     ) : (
       <TableScroll>
-        <table className="w-full min-w-[720px] text-sm">
+        <table className="table-cards w-full min-w-[720px] text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th className="px-4 py-2.5 font-medium">{KIND_LABEL[kind]}</th>
@@ -117,9 +118,15 @@ export function BillingCatalogue() {
                   </p>
                   {p.description ? <p className="text-xs text-muted">{p.description}</p> : null}
                 </td>
-                <td className="px-3 py-3 text-muted">{moduleNames(p.modules, modules)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{formatPaise(p.pricePaise)}</td>
-                <td className="px-3 py-3 text-right tabular-nums">{p.schools}</td>
+                <td data-label="Modules" className="px-3 py-3 text-muted">
+                  {moduleNames(p.modules, modules)}
+                </td>
+                <td data-label="Per student / year" className="px-3 py-3 text-right tabular-nums">
+                  {formatPaise(p.pricePaise)}
+                </td>
+                <td data-label="Schools" className="px-3 py-3 text-right tabular-nums">
+                  {p.schools}
+                </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-1">
                     <Button
@@ -169,23 +176,25 @@ export function BillingCatalogue() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-[-0.02em]">Billing</h1>
-          <p className="text-sm text-muted">
-            Prices are per student per academic year, before GST. Core modules are always included.
-            Put a school on a plan from its row on Schools.
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setEditing({ kind: 'addon', product: null })}>
-            <Plus aria-hidden /> Add-on
-          </Button>
-          <Button variant="primary" onClick={() => setEditing({ kind: 'package', product: null })}>
-            <Plus aria-hidden /> Package
-          </Button>
-        </div>
-      </div>
+      <PageHeader
+        title="Billing"
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setEditing({ kind: 'addon', product: null })}>
+              <Plus aria-hidden /> Add-on
+            </Button>
+            <Button
+              variant="primary"
+              onClick={() => setEditing({ kind: 'package', product: null })}
+            >
+              <Plus aria-hidden /> Package
+            </Button>
+          </>
+        }
+      >
+        Prices are per student per academic year, before GST. Core modules are always included. Put
+        a school on a plan from its row on Schools.
+      </PageHeader>
       {q.isPending ? (
         <Skeleton className="h-64" />
       ) : q.isError ? (
