@@ -26,6 +26,7 @@ import {
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useTransport, useTransportActions } from '../api';
@@ -64,25 +65,24 @@ export default function TransportPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Transport</h1>
-          <p className="text-sm text-muted">
-            Your bus and van routes with their stops and times, the vehicles that run them, and how
-            the monthly fare is decided.
-          </p>
-        </div>
-        {d?.canManage ? (
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => setVehicle('new')}>
-              <Bus aria-hidden /> Add vehicle
-            </Button>
-            <Button variant="primary" onClick={() => setRoute('new')}>
-              <Plus aria-hidden /> Add route
-            </Button>
-          </div>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Transport"
+        actions={
+          d?.canManage ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => setVehicle('new')}>
+                <Bus aria-hidden /> Add vehicle
+              </Button>
+              <Button variant="primary" onClick={() => setRoute('new')}>
+                <Plus aria-hidden /> Add route
+              </Button>
+            </div>
+          ) : null
+        }
+      >
+        Your bus and van routes with their stops and times, the vehicles that run them, and how the
+        monthly fare is decided.
+      </PageHeader>
       <TransportTabs />
 
       {q.isError ? (

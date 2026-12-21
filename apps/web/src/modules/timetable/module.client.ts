@@ -7,8 +7,9 @@ export default defineClientModule({
     {
       label: 'Timetable',
       icon: 'calendar-clock',
-      to: '/timetable',
-      permission: TIMETABLE_PERMISSIONS.bellRead,
+      to: '/timetable/grid',
+      pages: ['/timetable'],
+      permission: TIMETABLE_PERMISSIONS.gridRead,
     },
   ],
   routes: [
@@ -58,7 +59,7 @@ export default defineClientModule({
     },
     {
       id: 'timetable.teachers',
-      label: 'My timetable',
+      label: 'Teacher timetables (my timetable)',
       to: '/timetable/teachers',
       permission: TIMETABLE_PERMISSIONS.gridRead,
     },

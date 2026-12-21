@@ -6,11 +6,11 @@ import {
   DialogContent,
   Field,
   Input,
-  inputClass,
   toast,
   Select,
   DateInput,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { useRemoveHomework, useSaveHomework } from './api';
@@ -194,11 +194,10 @@ export function HomeworkEditor({
             error={errors.details}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={5}
                 maxLength={4000}
-                className={inputClass}
                 value={f.details}
                 onChange={(e) => set('details')(e.target.value)}
               />

@@ -13,13 +13,20 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **Your profile is a page** (`/profile`) with theme, language, password, two-step sign-in, account deletion and sign out. Sign-in uses the whole screen on phones and starts at the top, above the keyboard.
 - **Attendance and Exams have tabs**: Day, Monthly register, Month summary, Corrections and Leave requests; Exams, Results and Grading. A number shows what waits. **Half marks** moved from the Exams page to **Grading**, with the other rules, for the same people. A date sheet opens on the first class that has papers.
 - **Fees has two rows of tabs.** Under **Fee counter**: the counter, Cashbook, Charges & reductions, Credit refunds, Online payments, Reports and Bank reconciliation. Under **Fees**: Fee structure, Installments, Concessions, Opening balances and Year end. The menu stays lit on all of them. The principal now has Fee counter in the menu, to see the day; taking money still needs the same permission.
+- **Timetable has tabs**: Weekly timetable, Teachers, Substitutes and Bell schedules. The menu opens the weekly timetable.
+- **Diary and Homework open on your section**: the last one you chose on this device; before that, the diary opens on the class you are class teacher of. Choosing the day looks the same in the diary, attendance and substitutes.
 - **Students has tabs**: Register, Corrections (with how many wait), ID cards and Promote. Import and Admit student stay as buttons on the register.
+- **Campus pages share one header** (#66): transport, visitors, library books and health now have the same title, line and buttons as every other page. Choosing the day in the gate register, gate passes and the sick room looks like the diary and attendance, with the day before, the next day and Today. Routes on the bus riders page and the Books out filter are the same rounded filters as everywhere else.
+- **People pages** (#66): Staff and Staff leave have the same header as every other page. Staff leave's My leave, All staff, Who's away and Leave types are tabs, each with its own address. Staff attendance chooses Day or Month with the shared filter and the day with the shared day picker.
 - **Admissions on a phone**: the seats of each class fold behind one button, so the applications come first. Certificates that aren't issued yet say so instead of showing a dash.
 - **Long lists show 25 rows at a time, 10 on a phone** (UX-020) on the fee counter and Year end, with **Show more** under them. Totals still count everyone.
 - **One page header**: Expenses, Hostel, Inventory, Payroll, Reports, Service books and Staff attendance now have the same title size and left edge as every other page. Roles are shown by name (“Gate security”), never by key.
 
 ### Fixed
 
+- **A health test failed in the last minute before midnight** (IST): a sick-room visit at 23:59 is no longer refused then, and the test now takes it away again. It had failed the main deploy run of 2026-12-20.
+- **Text boxes were squashed to one line** (#66): class diary, homework, leave, admissions, health, study material and the online admission form. They are now as tall as they should be, with one shared box (`Textarea`).
+- **“My timetable” is only shown to people who teach** (UX-024).
 - **Charges & reductions and Credit refunds** no longer ask the server for a student's dues before a student is chosen (UX-023).
 - **Lists fit phones** (UX-004): on a phone each row of a list becomes a small card, with the name on top and every other column on its own labelled line, so nothing slides sideways. Tablets, computers and paper keep the table.
 - **Tabs and filters look the same everywhere** (UX-011): an underlined row for a module's pages, rounded buttons for filters. The arrow keys move between filters.

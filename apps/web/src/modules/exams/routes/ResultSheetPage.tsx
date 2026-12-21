@@ -19,12 +19,12 @@ import {
   Field,
   Skeleton,
   cn,
-  inputClass,
   toast,
   Select,
   FormActions,
   TableScroll,
   PageHeader,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { BackLink } from '../../../lib/BackLink';
@@ -384,13 +384,13 @@ function PublishBar({ sheet }: { sheet: ResultSheet }) {
           >
             <Field label="Reason" error={reasonError ?? undefined}>
               {(p) => (
-                <textarea
+                <Textarea
                   {...p}
                   rows={3}
                   maxLength={300}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className={cn(inputClass, 'min-h-20 py-2')}
+                  className="min-h-20"
                 />
               )}
             </Field>

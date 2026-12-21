@@ -22,12 +22,13 @@ import {
   Input,
   Skeleton,
   cn,
-  inputClass,
   toast,
-  DateInput,
   FormActions,
+  Textarea,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { DayPicker } from '../../../lib/DayPicker';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
 import { useFindChild, useHealthVisits, useRecordVisit } from '../api';
@@ -67,32 +68,26 @@ export default function VisitsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Health</h1>
-          <p className="text-sm text-muted">
-            Children who came to the sick room, what was wrong and what was done. Opening the
-            register is logged.
-          </p>
-        </div>
-        <div className="flex items-end gap-2">
-          <label className="flex flex-col gap-1 text-sm">
-            <span>Day</span>
-            <DateInput
-              max={todayIst()}
-              value={date}
-              onChange={(iso) => iso && go({ date: iso })}
-              className="h-9 w-auto"
-            />
-          </label>
-          {canRecord && today ? (
+      <PageHeader
+        title="Health"
+        actions={
+          canRecord && today ? (
             <Button variant="primary" onClick={() => go({ record: '1' })}>
               <Plus aria-hidden /> Record a visit
             </Button>
-          ) : null}
-        </div>
-      </header>
+          ) : null
+        }
+      >
+        Children who came to the sick room, what was wrong and what was done. Opening the register
+        is logged.
+      </PageHeader>
       <HealthTabs />
+      <DayPicker
+        value={date}
+        today={todayIst()}
+        max={todayIst()}
+        onChange={(iso) => go({ date: iso })}
+      />
       {q.isError ? (
         <Card>
           <ErrorState
@@ -284,11 +279,10 @@ function RecordVisit({ onClose }: { onClose: () => void }) {
           </div>
           <Field label="What was done (optional)" error={errors.treatment}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={2}
                 maxLength={500}
-                className={inputClass}
                 value={treatment}
                 onChange={(e) => setTreatment(e.target.value)}
               />

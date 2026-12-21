@@ -16,10 +16,10 @@ import {
   Input,
   Switch,
   cn,
-  inputClass,
   toast,
   Select,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../lib/api';
 import { formatSize, resizePhoto, toBase64 } from '../../lib/files';
@@ -384,11 +384,10 @@ export function ResourceDialog({
 
           <Field label="Description" hint="Optional" error={errors.description}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={2000}
-                className={inputClass}
                 value={f.description}
                 onChange={(e) => set('description', e.target.value)}
               />

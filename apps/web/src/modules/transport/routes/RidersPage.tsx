@@ -1,5 +1,5 @@
 import { ArrowRightLeft, Plus, Users } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { todayIst, type TransportRider, type TransportRidersList } from '@usms/shared';
 import {
   Badge,
@@ -19,6 +19,7 @@ import {
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -62,41 +63,46 @@ export default function RidersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Transport</h1>
-          <p className="text-sm text-muted">
-            Who rides which route, from which stop, and from when.
-          </p>
-        </div>
-        {d?.canManage && d.year ? (
-          <Button variant="primary" onClick={() => setAdding(true)}>
-            <Plus aria-hidden /> Add rider
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Transport"
+        actions={
+          d?.canManage && d.year ? (
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Plus aria-hidden /> Add rider
+            </Button>
+          ) : null
+        }
+      >
+        Who rides which route, from which stop, and from when.
+      </PageHeader>
       <TransportTabs />
 
       {routes.length ? (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Route">
-          <RouteChip active={!routeId} onClick={() => setRouteId(undefined)}>
-            All routes
-          </RouteChip>
-          {routes.map((r) => (
-            <RouteChip key={r.id} active={routeId === r.id} onClick={() => setRouteId(r.id)}>
-              {r.name}
-              <span
-                className={cn(
-                  'ml-1.5 tabular-nums',
-                  r.seats !== null && r.riders >= r.seats ? 'text-warning' : 'text-muted',
-                )}
-              >
-                {r.riders}
-                {r.seats !== null ? ` / ${r.seats}` : ''}
-              </span>
-            </RouteChip>
-          ))}
-        </div>
+        <Segmented
+          label="Route"
+          value={routeId ?? ''}
+          onChange={(v) => setRouteId(v || undefined)}
+          options={[
+            { value: '', label: 'All routes' },
+            ...routes.map((r) => ({
+              value: r.id,
+              label: (
+                <>
+                  {r.name}
+                  <span
+                    className={cn(
+                      'tabular-nums',
+                      r.seats !== null && r.riders >= r.seats ? 'text-warning' : 'text-muted',
+                    )}
+                  >
+                    {r.riders}
+                    {r.seats !== null ? ` / ${r.seats}` : ''}
+                  </span>
+                </>
+              ),
+            })),
+          ]}
+        />
       ) : null}
 
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -233,30 +239,6 @@ export default function RidersPage() {
         </>
       ) : null}
     </div>
-  );
-}
-
-function RouteChip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        'rounded-[var(--radius-input)] border px-3 py-1.5 text-sm transition-colors',
-        active ? 'border-brand bg-brand/10' : 'border-border hover:bg-surface-2',
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

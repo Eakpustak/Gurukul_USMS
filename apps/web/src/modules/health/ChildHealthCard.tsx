@@ -18,9 +18,9 @@ import {
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import type { ChildCardProps } from '../../app/module-kit';
 import { ApiError } from '../../lib/api';
@@ -251,11 +251,10 @@ function Suggest({
             <Field key={k} label={t(HEALTH_FIELD_LABEL[k])} error={errors[k]}>
               {(p) =>
                 LONG.has(k) ? (
-                  <textarea
+                  <Textarea
                     {...p}
                     rows={2}
                     maxLength={MAX[k]}
-                    className={inputClass}
                     value={f[k]}
                     onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))}
                   />

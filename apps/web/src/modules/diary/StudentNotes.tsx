@@ -2,16 +2,15 @@ import { Send, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import type { DiaryOptions } from '@usms/shared';
 import {
-  cn,
   Button,
   Card,
   ErrorState,
   Field,
   Input,
   Skeleton,
-  inputClass,
   toast,
   Select,
+  Textarea,
 } from '@usms/ui';
 import { useDiaryNotes, useNoteAction } from './api';
 
@@ -168,11 +167,10 @@ export function StudentNotes({
           ) : null}
           <Field label="Note">
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={1000}
-                className={cn(inputClass, 'h-auto py-2')}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
               />

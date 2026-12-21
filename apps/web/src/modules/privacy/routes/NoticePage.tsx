@@ -6,7 +6,7 @@ import {
   type PrivacyNotice,
   type PrivacyPurpose,
 } from '@usms/shared';
-import { cn, Button, Card, ErrorState, Field, Input, Skeleton, inputClass, toast } from '@usms/ui';
+import { Button, Card, ErrorState, Field, Input, Skeleton, toast, Textarea } from '@usms/ui';
 import { useBootstrap, useCan } from '../../../lib/bootstrap';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { formatIst } from '../../../lib/format';
@@ -175,13 +175,7 @@ function Editor({ current, onClose }: { current: PrivacyNotice | null; onClose: 
       </p>
       <Field label="Notice" error={errors.body}>
         {(p) => (
-          <textarea
-            {...p}
-            rows={18}
-            className={cn(inputClass, 'h-auto py-2')}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-          />
+          <Textarea {...p} rows={18} value={body} onChange={(e) => setBody(e.target.value)} />
         )}
       </Field>
       <section className="flex flex-col gap-3">
@@ -198,10 +192,9 @@ function Editor({ current, onClose }: { current: PrivacyNotice | null; onClose: 
             </Field>
             <Field label="Explanation" error={errors[`purposes.${i}.detail`]}>
               {(p) => (
-                <textarea
+                <Textarea
                   {...p}
                   rows={2}
-                  className={cn(inputClass, 'h-auto py-2')}
                   value={x.detail}
                   onChange={(e) => set(i, { detail: e.target.value })}
                 />

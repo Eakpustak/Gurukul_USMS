@@ -22,6 +22,7 @@ import {
   DateInput,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -67,28 +68,27 @@ export default function StaffListPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Staff</h1>
-          <p className="text-muted">
-            {d && !filtered ? `${d.total} current staff.` : 'Teachers, office and support staff.'}
-          </p>
-        </div>
-        {canManage ? (
-          <div className="flex gap-2">
-            {canImport ? (
-              <Button asChild variant="outline">
-                <Link to={IMPORT}>
-                  <Upload /> Import
-                </Link>
+      <PageHeader
+        title="Staff"
+        actions={
+          canManage ? (
+            <div className="flex gap-2">
+              {canImport ? (
+                <Button asChild variant="outline">
+                  <Link to={IMPORT}>
+                    <Upload /> Import
+                  </Link>
+                </Button>
+              ) : null}
+              <Button variant="primary" onClick={() => setAdding(true)}>
+                <Plus /> Add staff
               </Button>
-            ) : null}
-            <Button variant="primary" onClick={() => setAdding(true)}>
-              <Plus /> Add staff
-            </Button>
-          </div>
-        ) : null}
-      </header>
+            </div>
+          ) : null
+        }
+      >
+        {d && !filtered ? `${d.total} current staff.` : 'Teachers, office and support staff.'}
+      </PageHeader>
 
       <Card className="overflow-hidden">
         <div className="flex flex-col gap-2 border-b border-border p-3 lg:flex-row lg:items-center">

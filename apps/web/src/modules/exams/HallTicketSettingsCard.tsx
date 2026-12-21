@@ -1,7 +1,7 @@
 import { Ticket } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { HALL_TICKET_INSTRUCTIONS_MAX } from '@usms/shared';
-import { Button, Card, ErrorState, Skeleton, cn, inputClass, toast } from '@usms/ui';
+import { Button, Card, ErrorState, Skeleton, cn, toast, Textarea } from '@usms/ui';
 import { useHallTicketSettings, useSaveHallTicketSettings } from './api';
 import { fieldErrors } from './errors';
 
@@ -53,7 +53,7 @@ export default function HallTicketSettingsCard() {
         <label htmlFor="ticket-instructions" className="text-sm font-medium">
           Instructions printed on every ticket
         </label>
-        <textarea
+        <Textarea
           id="ticket-instructions"
           rows={5}
           readOnly={!canManage}
@@ -63,7 +63,7 @@ export default function HallTicketSettingsCard() {
           aria-invalid={error ? true : undefined}
           aria-describedby="ticket-instructions-hint"
           onChange={(e) => setText(e.target.value)}
-          className={cn(inputClass, 'h-auto min-h-24 py-2')}
+          className="min-h-24"
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span

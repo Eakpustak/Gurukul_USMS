@@ -1,7 +1,16 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { BookCopy, Plus, Search, Settings2, Upload, Tags } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button, Card, EmptyState, ErrorState, Input, Skeleton, TableScroll } from '@usms/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Input,
+  Skeleton,
+  TableScroll,
+  PageHeader,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { useBookTitles } from '../api';
@@ -40,40 +49,39 @@ export default function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Library books</h1>
-          <p className="text-sm text-muted">
-            {d
-              ? `${d.totals.titles} ${d.totals.titles === 1 ? 'book' : 'books'} · ${d.totals.copies} copies · ${d.totals.available} on the shelf`
-              : 'The school library’s books and copies.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => setRules(true)}>
-            <Settings2 aria-hidden /> Loan rules
-          </Button>
-          {d?.canManage ? (
-            <Button asChild variant="outline">
-              <Link to={LABELS}>
-                <Tags aria-hidden /> Labels
-              </Link>
+      <PageHeader
+        title="Library books"
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setRules(true)}>
+              <Settings2 aria-hidden /> Loan rules
             </Button>
-          ) : null}
-          {d?.canManage && canImport ? (
-            <Button asChild variant="outline">
-              <Link to={IMPORT}>
-                <Upload aria-hidden /> Import
-              </Link>
-            </Button>
-          ) : null}
-          {d?.canManage ? (
-            <Button variant="primary" onClick={() => go({ q: q || undefined, add: '1' })}>
-              <Plus aria-hidden /> Add a book
-            </Button>
-          ) : null}
-        </div>
-      </header>
+            {d?.canManage ? (
+              <Button asChild variant="outline">
+                <Link to={LABELS}>
+                  <Tags aria-hidden /> Labels
+                </Link>
+              </Button>
+            ) : null}
+            {d?.canManage && canImport ? (
+              <Button asChild variant="outline">
+                <Link to={IMPORT}>
+                  <Upload aria-hidden /> Import
+                </Link>
+              </Button>
+            ) : null}
+            {d?.canManage ? (
+              <Button variant="primary" onClick={() => go({ q: q || undefined, add: '1' })}>
+                <Plus aria-hidden /> Add a book
+              </Button>
+            ) : null}
+          </div>
+        }
+      >
+        {d
+          ? `${d.totals.titles} ${d.totals.titles === 1 ? 'book' : 'books'} · ${d.totals.copies} copies · ${d.totals.available} on the shelf`
+          : 'The school library’s books and copies.'}
+      </PageHeader>
       <LibraryTabs />
 
       <div className="relative max-w-md">

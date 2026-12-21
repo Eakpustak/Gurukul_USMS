@@ -27,7 +27,6 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   Switch,
   toast,
@@ -35,6 +34,7 @@ import {
   FormActions,
   Segmented,
   PageHeader,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useAuth } from '../../../lib/auth';
@@ -616,13 +616,13 @@ function AddDialog({
 
           <Field label="Reason" hint='e.g. "Elder sister in Class 8"' error={errors.reason}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={2}
                 maxLength={200}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className={cn(inputClass, 'min-h-16 py-2')}
+                className="min-h-16"
               />
             )}
           </Field>
@@ -721,13 +721,13 @@ function DecideDialog({
       >
         <Field label="Note (optional)" hint="The accountant sees it.">
           {(p) => (
-            <textarea
+            <Textarea
               {...p}
               rows={2}
               maxLength={200}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className={cn(inputClass, 'min-h-16 py-2')}
+              className="min-h-16"
             />
           )}
         </Field>
@@ -780,13 +780,13 @@ function CancelDialog({
       >
         <Field label="Why (optional)">
           {(p) => (
-            <textarea
+            <Textarea
               {...p}
               rows={2}
               maxLength={200}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className={cn(inputClass, 'min-h-16 py-2')}
+              className="min-h-16"
             />
           )}
         </Field>

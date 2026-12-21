@@ -8,11 +8,11 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   Switch,
   toast,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useRemoveService, useSaveService, useServices, useTestService } from './api';
@@ -241,9 +241,8 @@ function ServiceForm({
             error={fieldError(save.error, 'secret')}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
-                className={inputClass}
                 rows={6}
                 autoComplete="off"
                 spellCheck={false}

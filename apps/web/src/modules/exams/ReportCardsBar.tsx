@@ -9,11 +9,11 @@ import {
   DialogContent,
   Skeleton,
   cn,
-  inputClass,
   toast,
   Select,
   FormActions,
   TableScroll,
+  Textarea,
 } from '@usms/ui';
 import { useCan } from '../../lib/bootstrap';
 import { openPdf } from '../../lib/documents';
@@ -313,7 +313,7 @@ function RemarksDialog({
                     </span>
                     <span className="font-medium">{r.name}</span>
                   </label>
-                  <textarea
+                  <Textarea
                     id={id}
                     rows={2}
                     readOnly={readOnly}
@@ -322,7 +322,7 @@ function RemarksDialog({
                     aria-invalid={errors[i] ? true : undefined}
                     aria-describedby={errors[i] ? `${id}-err` : `${id}-count`}
                     onChange={(e) => setText((t) => ({ ...t, [r.studentId]: e.target.value }))}
-                    className={cn(inputClass, 'h-auto min-h-16 py-2')}
+                    className="min-h-16"
                   />
                   <span
                     id={errors[i] ? `${id}-err` : `${id}-count`}

@@ -27,6 +27,8 @@ Teachers set homework for a section and subject, and parents see it in the paren
 
 ## 4. Screens
 
+The page opens on the section in the address, else the one last chosen on this device (shared by Diary and Homework, `lib/section.ts`), else the first.
+
 | Screen               | Role(s)                                   | Notes                                                                                          |
 | -------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Homework `/homework` | teacher, class teacher, office, principal | Section picker (only those you can see), list by due date, Set homework                        |

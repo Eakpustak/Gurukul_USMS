@@ -1,22 +1,10 @@
-import { Link } from '@tanstack/react-router';
-import {
-  BellRing,
-  CalendarRange,
-  Coffee,
-  Pencil,
-  Plus,
-  Star,
-  Trash2,
-  UserRoundCheck,
-  X,
-} from 'lucide-react';
+import { BellRing, Coffee, Pencil, Plus, Star, Trash2, X } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
   BellScheduleInputSchema,
   MAX_DAY_PLANS,
   MAX_PERIODS,
   SAMPLE_BELL_SCHEDULE,
-  TIMETABLE_PERMISSIONS,
   WEEKDAY_SHORT,
   WEEKDAYS,
   fromMinutes,
@@ -43,9 +31,9 @@ import {
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
-import { useCan } from '../../../lib/bootstrap';
 import {
   useBellSchedules,
   useDeleteBellSchedule,
@@ -55,15 +43,12 @@ import {
 } from '../api';
 import { VersionBar } from '../components/VersionBar';
 import { fieldErrors } from '../errors';
-
-const GRID: string = '/timetable/grid';
-const SUBS: string = '/timetable/substitutes';
+import { TimetableTabs } from '../TimetableTabs';
 
 /**
  * Timetable (slice 1, timetable.md §13 (1)): the bell schedules of the version picked (slice 3).
  */
 export default function TimetablePage() {
-  const canCover = useCan(TIMETABLE_PERMISSIONS.coverManage);
   const versions = useVersions();
   const { versionId, ready, pick } = usePickedVersion(versions.data);
   const q = useBellSchedules(versionId, ready || versions.isError);
@@ -72,36 +57,20 @@ export default function TimetablePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Timetable</h1>
-          <p className="text-muted">
-            Bell schedules: when each period and break starts and ends, for which classes and days.
-            Each section&apos;s weekly timetable is built on its class&apos;s bell.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {canCover && d?.data.length ? (
-            <Button asChild variant="outline">
-              <Link to={SUBS}>
-                <UserRoundCheck /> Substitutes
-              </Link>
-            </Button>
-          ) : null}
-          {d?.data.length ? (
-            <Button asChild variant="outline">
-              <Link to={GRID}>
-                <CalendarRange /> Weekly timetable
-              </Link>
-            </Button>
-          ) : null}
-          {d?.canManage && d.data.length ? (
+      <PageHeader
+        title="Bell schedules"
+        actions={
+          d?.canManage && d.data.length ? (
             <Button variant="primary" onClick={() => setEditing({})}>
               <Plus /> Add bell schedule
             </Button>
-          ) : null}
-        </div>
-      </header>
+          ) : null
+        }
+      >
+        When each period and break starts and ends, for which classes and days. Each section’s
+        weekly timetable is built on its class’s bell.
+      </PageHeader>
+      <TimetableTabs />
 
       {versions.data ? (
         <VersionBar versions={versions.data} versionId={versionId} onPick={pick} />

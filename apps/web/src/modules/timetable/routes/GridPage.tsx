@@ -1,5 +1,5 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
-import { ArrowLeft, BellRing, Coffee, Plus, Split, UserRound, X } from 'lucide-react';
+import { BellRing, Coffee, Plus, Split, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   CellPutSchema,
@@ -24,17 +24,18 @@ import {
   FormActions,
   Segmented,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { PrintLetterhead } from '../../../lib/SchoolLogo';
 import { useClassOptions, useGrid, usePickedVersion, useSaveCell, useVersions } from '../api';
+import { TimetableTabs } from '../TimetableTabs';
 import { ExportButtons } from '../components/ExportButtons';
 import { VersionBar } from '../components/VersionBar';
 import { fieldErrors } from '../errors';
 
 const BELLS: string = '/timetable';
 const HERE: string = '/timetable/grid';
-const TEACHERS: string = '/timetable/teachers';
 const LAST = 'usms.timetable.section';
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -74,56 +75,50 @@ export default function GridPage() {
   return (
     <div className="flex flex-col gap-5">
       <PrintLetterhead />
-      <div className="flex flex-wrap justify-between gap-2 print:hidden">
-        <Button asChild variant="ghost" size="sm">
-          <Link to={BELLS}>
-            <ArrowLeft /> Bell schedules
-          </Link>
-        </Button>
-        <Button asChild variant="ghost" size="sm">
-          <Link to={TEACHERS}>
-            <UserRound /> Teacher timetables
-          </Link>
-        </Button>
-      </div>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold print:text-xl">
+      <PageHeader
+        title={
+          <>
             <span className="print:hidden">Weekly timetable</span>
-            <span className="hidden print:inline">{q.data?.section.label} · Weekly timetable</span>
-          </h1>
-          <p className="text-muted print:hidden">
-            Each period&apos;s subject and teacher. A teacher can&apos;t be in two places at once;
-            combine sections or split a period into groups when they really share it.
-          </p>
-        </div>
-        {options.length ? (
-          <div className="flex flex-wrap items-end gap-2 print:hidden">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="text-muted">Section</span>
-              <Select
-                value={sectionId ?? ''}
-                onChange={(e) =>
-                  void navigate({ to: HERE, search: { section: e.target.value } as never })
-                }
-                className="h-9 min-w-40"
-              >
-                {options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            {q.data?.schedule ? (
-              <ExportButtons
-                fileName={`timetable-${q.data.section.label}`}
-                rows={() => csvRows(q.data!)}
-              />
-            ) : null}
-          </div>
-        ) : null}
-      </header>
+            <span className="hidden text-xl print:inline">
+              {q.data?.section.label} · Weekly timetable
+            </span>
+          </>
+        }
+        actions={
+          options.length ? (
+            <div className="flex flex-wrap items-end gap-2 print:hidden">
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="text-muted">Section</span>
+                <Select
+                  value={sectionId ?? ''}
+                  onChange={(e) =>
+                    void navigate({ to: HERE, search: { section: e.target.value } as never })
+                  }
+                  className="h-9 min-w-40"
+                >
+                  {options.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </Select>
+              </label>
+              {q.data?.schedule ? (
+                <ExportButtons
+                  fileName={`timetable-${q.data.section.label}`}
+                  rows={() => csvRows(q.data!)}
+                />
+              ) : null}
+            </div>
+          ) : null
+        }
+      >
+        <span className="print:hidden">
+          Each period&apos;s subject and teacher. A teacher can&apos;t be in two places at once;
+          combine sections or split a period into groups when they really share it.
+        </span>
+      </PageHeader>
+      <TimetableTabs />
 
       {versions.data ? (
         <div className="print:hidden">
@@ -383,7 +378,7 @@ function DayList({
             ) : grid.canManage ? (
               <button
                 type="button"
-                className="flex-1 rounded-[8px] text-left hover:bg-surface-2"
+                className="touch:min-h-11 flex-1 rounded-[8px] text-left hover:bg-surface-2"
                 onClick={() => onEdit(weekday, p)}
               >
                 <LessonChips grid={grid} lessons={lessonsAt(grid, weekday, p.id)} />

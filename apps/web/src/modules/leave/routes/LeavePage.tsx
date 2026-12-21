@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { Check, ChevronDown, ChevronLeft, ChevronRight, Plane, Plus, X } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -22,14 +22,15 @@ import {
   Skeleton,
   Switch,
   cn,
-  inputClass,
   toast,
   Select,
   DateInput,
   FormActions,
-  Segmented,
+  Textarea,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { PageTabs } from '../../../lib/PageTabs';
 import {
   useLeaveAction,
   useLeaveBalance,
@@ -66,7 +67,6 @@ const TONE: Record<StaffLeaveStatus, 'warning' | 'success' | 'danger' | 'neutral
 };
 
 export default function LeavePage() {
-  const navigate = useNavigate();
   const search = useSearch({ strict: false }) as { tab?: Tab };
   const opts = useLeaveOptions();
   const o = opts.data;
@@ -93,32 +93,32 @@ export default function LeavePage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-[2rem] font-semibold">Staff leave</h1>
-          <p className="text-sm text-muted">
-            Ask for leave here; the principal approves. Weekly offs and holidays aren’t counted.
-          </p>
-        </div>
-        {o && (o.me || o.canApplyForOthers) && o.types.some((t) => t.active) ? (
-          <Button variant="primary" onClick={() => setAsking(true)}>
-            <Plus /> Ask for leave
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Staff leave"
+        actions={
+          o && (o.me || o.canApplyForOthers) && o.types.some((t) => t.active) ? (
+            <Button variant="primary" onClick={() => setAsking(true)}>
+              <Plus /> Ask for leave
+            </Button>
+          ) : null
+        }
+      >
+        Ask for leave here; the principal approves. Weekly offs and holidays aren’t counted.
+      </PageHeader>
 
       {!o ? (
         <Skeleton className="h-10 w-72" aria-busy />
-      ) : tabs.length > 1 ? (
-        <Segmented
-          label="Show"
-          options={tabs.map(([value, label]) => ({ value, label }))}
-          value={tab ?? ''}
-          onChange={(key) =>
-            void navigate({ to: PAGE, search: { tab: key } as never, replace: true })
-          }
+      ) : (
+        <PageTabs
+          label="Staff leave"
+          tabs={tabs.map(([key, label]) => ({
+            to: PAGE,
+            label,
+            search: { tab: key },
+            open: key === tab,
+          }))}
         />
-      ) : null}
+      )}
 
       {!o ? null : !tabs.length ? (
         <EmptyState icon={<Plane />} title="No staff record">
@@ -701,11 +701,10 @@ function AskDialog({
             error={errors.reason}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={500}
-                className={inputClass}
                 value={f.reason}
                 onChange={(e) => set('reason', e.target.value)}
               />

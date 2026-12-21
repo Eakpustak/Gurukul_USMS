@@ -23,6 +23,7 @@ import {
   Skeleton,
   toast,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { useCan } from '../../../lib/bootstrap';
 import { ApiError } from '../../../lib/api';
@@ -49,12 +50,9 @@ export default function DeskPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-[2rem] font-semibold leading-tight">Library books</h1>
-        <p className="text-sm text-muted">
-          Choose who is borrowing, then scan the book or type its accession number.
-        </p>
-      </header>
+      <PageHeader title="Library books">
+        Choose who is borrowing, then scan the book or type its accession number.
+      </PageHeader>
       <LibraryTabs />
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
         {who ? (

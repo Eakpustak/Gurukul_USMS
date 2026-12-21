@@ -21,9 +21,9 @@ import {
   Logo,
   Skeleton,
   ThemeSwitch,
-  inputClass,
   Select,
   DateInput,
+  Textarea,
 } from '@usms/ui';
 import { ApiError, api, unwrap } from '../../../lib/api';
 import { openCheckout } from '../../../lib/checkout';
@@ -474,11 +474,10 @@ export default function ApplyPage() {
                 </div>
                 <Field label="Anything the school should know" hint="Optional" error={errors.note}>
                   {(p) => (
-                    <textarea
+                    <Textarea
                       {...p}
                       rows={2}
                       maxLength={500}
-                      className={inputClass}
                       value={f.note}
                       onChange={set('note')}
                     />

@@ -26,7 +26,6 @@ import {
   ErrorState,
   Field,
   Input,
-  inputClass,
   Skeleton,
   toast,
   DateInput,
@@ -35,6 +34,7 @@ import {
   TableScroll,
   PageHeader,
   useShowMore,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
@@ -744,13 +744,13 @@ function CancelDialog({
       >
         <Field label="Reason" error={error ?? undefined}>
           {(f) => (
-            <textarea
+            <Textarea
               {...f}
               rows={2}
               maxLength={200}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              className={cn(inputClass, 'min-h-16 py-2')}
+              className="min-h-16"
             />
           )}
         </Field>

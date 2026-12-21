@@ -24,6 +24,8 @@ The school diary that used to travel home in the bag, kept by the class itself: 
 
 ## 4. Screens
 
+The page opens on the section in the address, else the one last chosen on this device (shared by Diary and Homework, `lib/section.ts`), else the class teacher's own section, else the first.
+
 | Screen                  | Role(s)                                   | Notes                                                                                   |
 | ----------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------- |
 | Class diary `/diary`    | teacher, class teacher, office, principal | Section + day (with day before / next), status and Publish, lines by kind, Add form     |

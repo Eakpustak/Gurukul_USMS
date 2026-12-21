@@ -37,7 +37,6 @@ import {
   Skeleton,
   Switch,
   cn,
-  inputClass,
   toast,
   Select,
   DateInput,
@@ -45,6 +44,7 @@ import {
   Segmented,
   TableScroll,
   PageHeader,
+  Textarea,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan, useModuleEnabled } from '../../../lib/bootstrap';
@@ -603,14 +603,7 @@ function ApplicationForm({
           ) : null}
           <Field label="Note" hint="Optional" error={errors.note}>
             {(p) => (
-              <textarea
-                {...p}
-                rows={2}
-                maxLength={500}
-                className={inputClass}
-                value={f.note}
-                onChange={set('note')}
-              />
+              <Textarea {...p} rows={2} maxLength={500} value={f.note} onChange={set('note')} />
             )}
           </Field>
           {formError ? (
@@ -789,11 +782,10 @@ function ApplicationSheet({
                   hint={reopening ? 'Needed to reopen' : 'Optional: shown with the stage'}
                 >
                   {(p) => (
-                    <textarea
+                    <Textarea
                       {...p}
                       rows={2}
                       maxLength={500}
-                      className={inputClass}
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                     />
@@ -1555,11 +1547,10 @@ function FormSettingsDialog({
             error={errors.intro}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={1000}
-                className={inputClass}
                 value={f.intro}
                 onChange={(e) => setF((x) => ({ ...x, intro: e.target.value }))}
               />
@@ -1571,12 +1562,11 @@ function FormSettingsDialog({
             error={errors.consentText}
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 rows={3}
                 maxLength={1000}
                 placeholder={DEFAULT_ADMISSION_CONSENT}
-                className={inputClass}
                 value={f.consentText}
                 onChange={(e) => setF((x) => ({ ...x, consentText: e.target.value }))}
               />

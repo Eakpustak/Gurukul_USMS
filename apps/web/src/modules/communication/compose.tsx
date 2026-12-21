@@ -9,17 +9,16 @@ import {
   type NoticeAudience,
 } from '@usms/shared';
 import {
-  cn,
   Button,
   Dialog,
   DialogContent,
   Field,
   Input,
   Switch,
-  inputClass,
   toast,
   DateInput,
   FormActions,
+  Textarea,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { useCreateNotice, useNoticeAudiences, useUpdateNotice } from './api';
@@ -163,13 +162,13 @@ export function NoticeDialog({
             }
           >
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 value={body}
                 maxLength={NOTICE_BODY_MAX}
                 onChange={(e) => setBody(e.target.value)}
                 rows={7}
-                className={cn(inputClass, 'h-auto min-h-36 py-2 leading-relaxed')}
+                className="min-h-36"
               />
             )}
           </Field>
