@@ -1,4 +1,4 @@
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Blocks, Eye, EyeOff, History, ShieldCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
@@ -285,7 +285,12 @@ export function LoginPage() {
           </div>
         </div>
 
-        <p className="text-center text-xs text-muted">© EakPustak</p>
+        <p className="text-center text-xs text-muted">
+          © EakPustak ·{' '}
+          <Link to="/privacy-policy" className="underline underline-offset-2 hover:text-text">
+            Privacy policy
+          </Link>
+        </p>
       </section>
     </div>
   );

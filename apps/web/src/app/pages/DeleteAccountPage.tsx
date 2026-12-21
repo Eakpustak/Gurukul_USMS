@@ -77,7 +77,10 @@ export function DeleteAccountPage() {
         ]}
       />
       <p className="text-sm text-muted">
-        {t('To have your child’s data erased as well, ask the school office.')}
+        {t('To have your child’s data erased as well, ask the school office.')}{' '}
+        <Link to="/privacy-policy" className="underline underline-offset-2">
+          {t('Privacy policy')}
+        </Link>
       </p>
 
       {status === 'loading' || (signedIn && account.isPending) ? (

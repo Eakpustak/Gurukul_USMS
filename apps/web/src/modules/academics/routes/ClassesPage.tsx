@@ -976,7 +976,7 @@ function ClassSubjectsDialog({
         ) : all.length === 0 ? (
           <p className="text-sm text-muted">
             No subjects yet.{' '}
-            <Link to={SUBJECTS_PAGE} className="text-brand-text underline-offset-2 hover:underline">
+            <Link to={SUBJECTS_PAGE} className="text-brand-text underline underline-offset-2">
               Add subjects first
             </Link>
             .

@@ -1,5 +1,13 @@
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, KeyRound, LogOut, ShieldCheck, UserX, type LucideIcon } from 'lucide-react';
+import {
+  ChevronRight,
+  FileLock2,
+  KeyRound,
+  LogOut,
+  ShieldCheck,
+  UserX,
+  type LucideIcon,
+} from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Avatar, Button, Card, Dialog, DialogContent, ThemePicker } from '@usms/ui';
 import { clientModules } from '../../modules/_registry.gen';
@@ -89,6 +97,9 @@ export function ProfilePage() {
               <Row icon={ShieldCheck}>Two-step sign-in</Row>
             </button>
           )}
+          <Link to="/privacy-policy" className={ROW}>
+            <Row icon={FileLock2}>{t('Privacy policy')}</Row>
+          </Link>
         </div>
       </Section>
 

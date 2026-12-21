@@ -9,6 +9,7 @@ import { fileName } from './phone';
 import { checkVersion, forgetSchool, rememberSchool, savedSchool, schoolCode } from './school';
 import { SchoolPage } from './SchoolPage';
 import { forgetful } from './start';
+import { setDevice } from '../../lib/documents';
 
 const SCHOOL = {
   slug: 'green-valley',
@@ -95,6 +96,14 @@ describe('choosing a school', () => {
     scan.mockResolvedValueOnce('green-valley');
     fireEvent.click(screen.getByRole('button', { name: 'Scan QR code' }));
     expect(await screen.findByText('Green Valley')).toBeTruthy();
+  });
+
+  it('opens the privacy policy in the phone’s browser, before any school is chosen', () => {
+    const browser = vi.fn(async () => undefined);
+    setDevice({ save() {}, open: async () => {}, print() {}, page() {}, browser });
+    show();
+    fireEvent.click(screen.getByRole('link', { name: 'Privacy policy' }));
+    expect(browser).toHaveBeenCalledWith(expect.stringMatching(/\/privacy-policy$/));
   });
 
   it('keeps nothing of a school after changing it, except light or dark', () => {

@@ -382,6 +382,7 @@ const hi: Record<string, string> = {
     'ऐप बंद होने पर भी स्कूल की नई बातों का पता चले। फ़ोन पर सिर्फ़ इतना दिखता है कि कुछ नया है, नाम या जानकारी कभी नहीं।',
   'Turn on': 'चालू करें',
   'Delete account': 'खाता हटाएँ',
+  'Privacy policy': 'गोपनीयता नीति',
   'Delete your account': 'अपना खाता हटाएँ',
   'Delete your account?': 'अपना खाता हटाएँ?',
   'Delete my account': 'मेरा खाता हटाएँ',
