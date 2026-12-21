@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ThemeProvider } from '@usms/ui';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -25,7 +26,9 @@ import { DeleteAccountPage } from './DeleteAccountPage';
 const show = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DeleteAccountPage />
+      <ThemeProvider>
+        <DeleteAccountPage />
+      </ThemeProvider>
     </QueryClientProvider>,
   );
 const toLogin = { to: '/login', search: { redirect: '/delete-account' } };

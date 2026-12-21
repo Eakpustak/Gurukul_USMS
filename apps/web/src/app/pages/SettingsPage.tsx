@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, CalendarRange, ImagePlus, Pencil, Plus, QrCode } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   formatNumber,
@@ -34,11 +34,13 @@ import {
   FormActions,
   Select,
   DateInput,
+  PageHeader,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useBootstrap, useCan, useModuleEnabled } from '../../lib/bootstrap';
 import { toBase64 } from '../../lib/files';
 import { formatDate } from '../../lib/format';
+import { PageTabs } from '../../lib/PageTabs';
 import { schoolLogoKey, useSchoolLogo } from '../../lib/SchoolLogo';
 import { SetupGuideSetting } from '../SetupGuide';
 import { useAcademicYears, useNumbering, useSchoolProfile } from '../../lib/queries';
@@ -70,27 +72,61 @@ function useInvalidate() {
 
 const CALENDAR: string = '/calendar';
 
+type Section = 'years' | 'school' | 'signin';
+
+/** Where the setup guide's links (`#profile-h`) land when no tab is named. */
+const SECTION_OF_HASH: Record<string, Section> = {
+  'years-h': 'years',
+  'profile-h': 'school',
+  'signin-h': 'signin',
+};
+
 export function SettingsPage() {
   const canProfile = useCan(CORE_PERMISSIONS.profileRead);
   const feesOn = useModuleEnabled('fees') === true;
   const canYears = useCan(CORE_PERMISSIONS.yearRead);
   const canSignIn = useCan(CORE_PERMISSIONS.signInManage);
   const canSetup = useCan(CORE_PERMISSIONS.profileManage);
+  const search = useSearch({ strict: false }) as { section?: Section };
+  const hash = useRouterState({ select: (st) => st.location.hash });
+  // Three pages in one: a whole school's settings were six phone screens (UX-020).
+  const sections: Array<[Section, string, boolean]> = [
+    ['years', 'Academic years', canYears || canProfile],
+    ['school', 'School details', canProfile || canSetup],
+    ['signin', 'Sign-in', canSignIn],
+  ];
+  const shown = sections.filter(([, , may]) => may);
+  const asked = search.section ?? SECTION_OF_HASH[hash];
+  const section = shown.find(([k]) => k === asked)?.[0] ?? shown[0]?.[0];
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex max-w-2xl flex-col gap-1">
-        <h1 className="text-[2rem] font-semibold">Settings</h1>
-        <p className="text-muted">
-          Your school's details and academic years. Other modules read these, so set them first.
-        </p>
-      </header>
-      {canSetup ? <SetupGuideSetting /> : null}
-      {canYears ? <YearsSection /> : null}
-      {canProfile ? <NumberingSection seriesKey="admission" /> : null}
-      {canProfile && feesOn ? <NumberingSection seriesKey="receipt" /> : null}
-      {canProfile ? <ProfileSection /> : null}
-      {canSignIn ? <SignInSection /> : null}
-      {canProfile ? <PhoneAppSection /> : null}
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Settings">
+        Your school's details and academic years. Other modules read these, so set them first.
+      </PageHeader>
+      <PageTabs
+        label="Settings"
+        tabs={shown.map(([key, label]) => ({
+          to: '/settings',
+          label,
+          search: { section: key },
+          open: key === section,
+        }))}
+      />
+      {section === 'years' ? (
+        <>
+          {canYears ? <YearsSection /> : null}
+          {canProfile ? <NumberingSection seriesKey="admission" /> : null}
+          {canProfile && feesOn ? <NumberingSection seriesKey="receipt" /> : null}
+        </>
+      ) : section === 'school' ? (
+        <>
+          {canSetup ? <SetupGuideSetting /> : null}
+          {canProfile ? <ProfileSection /> : null}
+          {canProfile ? <PhoneAppSection /> : null}
+        </>
+      ) : section === 'signin' ? (
+        <SignInSection />
+      ) : null}
     </div>
   );
 }
@@ -598,15 +634,18 @@ function YearsSection() {
           <ul className="divide-y divide-border">
             {years.map((y) => (
               <li key={y.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <span className="whitespace-nowrap text-[1.071rem] font-semibold tabular">
-                    {y.label}
+                {/* The dates sit under the name: beside it they ran into "Current" on phones (UX-024). */}
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="whitespace-nowrap text-[1.071rem] font-semibold tabular">
+                      {y.label}
+                    </span>
+                    {y.isCurrent ? <Badge tone="brand">Current</Badge> : null}
+                  </div>
+                  <span className="text-sm text-muted tabular">
+                    {formatDate(y.startDate)} – {formatDate(y.endDate)}
                   </span>
-                  {y.isCurrent ? <Badge tone="brand">Current</Badge> : null}
                 </div>
-                <span className="text-sm text-muted tabular">
-                  {formatDate(y.startDate)} – {formatDate(y.endDate)}
-                </span>
                 <Button asChild size="sm" variant="ghost">
                   <Link to={CALENDAR} search={{ year: y.id } as never}>
                     <CalendarDays /> Calendar

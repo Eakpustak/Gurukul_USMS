@@ -109,6 +109,8 @@ Build on Radix primitives + shadcn-style ownership; borrow _patterns_ from 21st.
 
 **Tabs and filters:** `PageTabs` (links) for the pages of one module, `Segmented` for what a list shows. Longer text uses `Textarea`, never `inputClass` on a `<textarea>` (it squashes it to one line). One day at a time uses `lib/DayPicker`. A menu item lists the other addresses that belong to it in `pages`, so it stays lit there. No other tab looks; a strip that has to look different still uses `tabKeys`.
 
+**Pages without sign-in** (`/apply`, `/verify`, `/pay`, `/delete-account`) use `lib/PublicPage`: logo and theme, one column, clear of the phone's status and gesture bars. Sign-in keeps its own two-panel layout.
+
 **Tables:** a table sits in `TableScroll`. A list also gets the class `table-cards` and a `data-label` (its column's name) on every cell but the first, and becomes cards under 640 px. Grids that are read across and down (marks, timetable, registers) stay grids with the first column fixed. `DataTable` does all of this itself. A list that can grow long and has no server paging uses `useShowMore` (25 rows, 10 on a phone, then **Show more**); totals and files always use the whole list.
 
 **Data:** `DataTable` (server paging, sort, filters, column toggle, saved views, row actions, bulk select, sticky header, export) · KeyValueList · Timeline · Stat tile · Sparkline · Chart wrappers (bar/line/area/donut, accessible) · Calendar · Kanban board · Heatmap (attendance) · Tree

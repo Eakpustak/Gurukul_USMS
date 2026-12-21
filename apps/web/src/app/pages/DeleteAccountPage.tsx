@@ -5,6 +5,7 @@ import { Button, Dialog, DialogContent, ErrorState, Skeleton, toast, FormActions
 import { api, unwrap } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { t } from '../../lib/i18n';
+import { PublicPage } from '../../lib/PublicPage';
 
 const PAGE = '/delete-account';
 
@@ -131,10 +132,10 @@ export function DeleteAccountPage() {
 
 function Page({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-5 px-5 py-8 sm:justify-center sm:py-10">
+    <PublicPage width="text" className="gap-5">
       <h1 className="font-display text-2xl font-semibold">{title}</h1>
       {children}
-    </main>
+    </PublicPage>
   );
 }
 

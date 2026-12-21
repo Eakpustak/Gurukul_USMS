@@ -29,7 +29,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
 | [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
 | [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
-| [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
+| [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | IN_PROGRESS |
 | [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
 | [UX-026](#ux-026) | P2       | Some scrolling areas can't be reached by keyboard                           | Keyboard                        | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 
@@ -331,7 +331,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Paging or "Show more"; section list in Settings
 - Done when: Under about 4 screens at first
 - Depends on: UX-004, UX-010
-- Verification: 2026-12-20, browser at 360 px: fee counter 3.9 screens (from 8), Year end 3 (from 6), with Show more. The message page, modules, settings and family are still open
+- Verification: 2026-12-20, browser at 360 px: fee counter 3.9 screens (from 8), Year end 3 (from 6), with Show more. 2026-12-21: the message page shows deliveries a part at a time and Settings is three tabs (not measured in a browser). Modules and family are still open
 
 ## UX-021
 
@@ -380,7 +380,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-024
 
-**Small things** · P3 · All · TRIAGED
+**Small things** · P3 · All · IN_PROGRESS
 
 - Routes: `/settings`, `/notices/messages/$id`, `/timetable/teachers`
 - Now: "Current" overlaps the year's dates on phones; an SMS shows `{#var#}` instead of words; the office sees "My timetable" though it teaches nothing.
@@ -391,7 +391,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Fix with their module
 - Done when: Looked at again
 - Depends on: none
-- Verification: "My timetable" for people who teach nothing is fixed (2026-12-20); the other two are open
+- Verification: "My timetable" for people who teach nothing is fixed (2026-12-20); "Current" and `{#var#}` fixed 2026-12-21 (API test in `communication-messages.test.ts`; not looked at in a browser)
 
 ## UX-025
 

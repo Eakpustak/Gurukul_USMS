@@ -23,6 +23,7 @@ import {
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { api, unwrap } from '../../../lib/api';
 import { formatIst } from '../../../lib/format';
@@ -50,18 +51,17 @@ export default function RequestsPage() {
   const [deciding, setDeciding] = useState<{ r: PrivacyRequest; approve: boolean } | null>(null);
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Privacy requests</h1>
-          <p className="text-sm text-muted">
-            When a parent asks for a copy of their child’s data, or for it to be erased. To correct
-            a detail, use Corrections under Students.
-          </p>
-        </div>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          Write down a request
-        </Button>
-      </header>
+      <PageHeader
+        title="Privacy requests"
+        actions={
+          <Button variant="primary" onClick={() => setAdding(true)}>
+            Write down a request
+          </Button>
+        }
+      >
+        When a parent asks for a copy of their child’s data, or for it to be erased. To correct a
+        detail, use Corrections under Students.
+      </PageHeader>
       <PrivacyTabs />
       {q.isError ? (
         <Card>

@@ -7,6 +7,7 @@ import {
   dltSlots,
   fillTemplate,
   smsParts,
+  SLOT_KIND_LABEL,
   todayIst,
   type Message,
   type MessageAccount,
@@ -61,6 +62,13 @@ interface Draft {
 
 /** Schools with a delivery loop running in this process (and whether to go round again). */
 const draining = new Map<string, { again: boolean }>();
+
+/** An SMS template as the log shows it: fixed text as typed, per-child values by name (UX-024). */
+const slotsInWords = (body: string, slots: SlotFill[]) =>
+  fillTemplate(
+    body,
+    (slots ?? []).map((f) => (f.kind === 'text' ? f.value : `[${SLOT_KIND_LABEL[f.kind]}]`)),
+  );
 
 export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
   const senders = createSenders(ctx.services, ctx.config, log);
@@ -432,7 +440,7 @@ export function messagesService(ctx: PlatformContext, log: FastifyBaseLogger) {
     ]);
     return {
       ...summary!,
-      body: m.body,
+      body: m.templateId ? slotsInWords(m.body, m.slots as SlotFill[]) : m.body,
       subject: m.subject,
       noticeTitle: m.notice?.title ?? null,
       deliveries: deliveries.map((d) => ({

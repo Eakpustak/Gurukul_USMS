@@ -130,6 +130,26 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - The staff profile keeps its own header with the photo; its title already has the shared size.
 - Web tests 113 of 113, types and lint clean. No browser run (no dev server or database running); not on a real phone.
 
+## Notices, reports, settings and privacy (M9, seventh group, 2026-12-21)
+
+- **`{#var#}` in a sent SMS** (UX-024): an SMS is saved as its DLT template plus the slot fills, and the message page showed the template. The API now fills the slots when reading: fixed text as typed, per-child values by name. Test in `communication-messages.test.ts` (run in CI, not here: no database on this machine).
+- **"Current" over the dates** (UX-024, picture `settings-360`): the year's name box shrank below the badge; the dates now sit under the name.
+- **Long pages** (UX-020): the message page shows deliveries 10 / 25 at a time with Show more, and its status select became `Segmented` with counts. Settings is three tabs with `?section=`; the setup guide's `#profile-h` / `#years-h` / `#signin-h` still land on the right tab.
+- Notices and the three privacy pages use `PageHeader`; income vs expense already did.
+- Web tests 113 of 113, types and lint clean. No browser run; not on a real phone.
+
+## Public pages (M9, eighth group, 2026-12-21)
+
+- `/apply`, `/verify/$code`, `/pay/$school` and `/delete-account` each drew their own frame: the payment page had no theme switch and account deletion no logo. They share `lib/PublicPage` now, with `env(safe-area-inset-*)` padding for the Android app's edge-to-edge view. `/login` keeps its own layout (UX-017, verified 2026-12-20).
+- The audit found no page-specific issue on these routes (shared ones only), and nothing else changed in them.
+- Web tests 113 of 113 (the account deletion and payment tests now render inside `ThemeProvider`, as the app does), types and lint clean. No browser run; not on a real phone.
+
+## Platform console (M9, last group, 2026-12-21)
+
+- The audit saw only the console's sign-in (no operator session). Read from the code: the section strip was hand-made buttons without arrow keys or sliding, and lost its place on reload; the schools (760 px), packages and add-ons (720 px) and invoices (720 px) tables slid sideways on phones.
+- Now: `PageTabs` with `?tab=`, `PageHeader` per section (My security gained one), and `table-cards` with labels on the three tables. The printable tax invoice is unchanged.
+- Web tests 113 of 113, types and lint clean. No browser run with an operator session; not on a real phone.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

@@ -308,6 +308,10 @@ describe('sending an SMS', () => {
       undelivered: 0,
     });
     expect(m.account).toBe('school');
+    // The log shows the text with its slots in words, never DLT's {#var#} (UX-024).
+    expect(m.body).toBe(
+      "Dear parent, school is closed on Monday for [Child's first name]. - [Class and section]",
+    );
     expect(received.map((r) => r.to).sort()).toEqual(['9876500411', '9876500411', '9876500422']);
     expect(
       received.every((r) => r.templateId === '1107161234567890123' && r.senderId === 'EKPSTK'),
