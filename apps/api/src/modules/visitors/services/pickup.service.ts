@@ -6,6 +6,7 @@ import {
   type PickupRemoveSchema,
   type PickupStudent,
   type VisitorIdType,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type {
@@ -76,7 +77,7 @@ export function pickupService(ctx: PlatformContext) {
         kind === 'added'
           ? 'The school added them to the list of people who may collect your child. Tell the office if this is wrong.'
           : 'The school removed them from the list of people who may collect your child.',
-      link: '/family',
+      link: familyLink(undefined, studentId),
       data: { studentId },
       dedupeKey: `visitors.pickup.${kind}:${person.id}`,
     });

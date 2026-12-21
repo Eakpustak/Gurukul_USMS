@@ -206,9 +206,10 @@ describe('sending', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
       token: p,
-      notification: { title: schoolName, body: GENERAL_LINE },
+      // Health to parents says it is about health, and nothing more (decided 2026-12-21).
+      notification: { title: schoolName, body: 'There’s a health update about your child.' },
     });
-    expect(JSON.stringify(sent[0])).not.toMatch(/Aarav|fever|Temperature|family|health/i);
+    expect(JSON.stringify(sent[0])).not.toMatch(/Aarav|fever|Temperature|family|sick/i);
     expect(await waiting()).toBe(0);
 
     // After the tap the app asks for the rest, and only its own person can.
@@ -359,10 +360,13 @@ describe('whose phone it is', () => {
 
 it('a kind of notification nobody listed gets the general line', () => {
   for (const type of [
-    'health.visit',
+    'health.suggestion.asked',
     'privacy.request.decided',
     'hostel.rollcall.absent',
     'new.thing',
   ])
     expect(pushLine(type)).toBe(GENERAL_LINE);
+  // Parents' health notices name the area only; the nurse's keep the general line.
+  expect(pushLine('health.visit')).toBe('There’s a health update about your child.');
+  expect(pushLine('health.suggestion.declined')).toBe('There’s a health update about your child.');
 });

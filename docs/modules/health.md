@@ -37,7 +37,7 @@ Each child's health record in one safe place: allergies, conditions, medicines, 
 **In (slice 3, sick room):**
 
 - A **Sick room** register (`health:visit:read|record`, nurse and principal): for today, the child (active, found by name or admission number), the time seen (now by default, never later), the **complaint** (2–300), **what was done** (≤ 500) and what happened next: **back to class**, **rested, then back to class**, **sent home** or **taken to hospital**. Complaint and treatment are sealed; the outcome is plain, for counts.
-- **Tell parents in the app** is a tick the nurse chooses each time; **sent home** and **taken to hospital** always tell them. The notice holds the complaint, what was done and what happened next. The register shows whether parents were told.
+- **Tell parents in the app** is a tick the nurse chooses each time; **sent home** and **taken to hospital** always tell them. The notice holds the complaint, what was done and what happened next. The register shows whether parents were told. The notice opens the child's Health card; on a locked phone it says only "There's a health update about your child." (decided 2026-12-21).
 - Any earlier day can be opened; opening a day is logged (`health.visits.view`). The nurse's Health panel lists the child's last visits.
 
 **In (slice 4, erasure):**

@@ -7,6 +7,7 @@ import {
   type LeaveList,
   type LeaveRequest,
   type LeaveStatus,
+  familyLink,
 } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
@@ -152,7 +153,7 @@ export function leaveService(ctx: PlatformContext) {
               ? `Leave for ${first} approved`
               : `Leave for ${first} was not approved`,
           body: range(fromDbDate(r.fromDate), fromDbDate(r.toDate)),
-          link: '/family',
+          link: familyLink('attendance.leave', r.studentId),
           dedupeKey: `attendance.leave.decided:${id}`,
         });
       }

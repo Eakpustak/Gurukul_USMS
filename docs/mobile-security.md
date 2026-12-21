@@ -68,7 +68,7 @@ Use the test app with a test school, never a real one.
 3. **Storage (adb, test app):** `adb shell run-as com.eakpustak.gurukul ls -R` after signing out: nothing in `cache/documents`; `shared_prefs/gurukul.secure.xml` holds sealed text only.
 4. **Log:** `adb logcat` while signing in and refreshing: no token, name or number.
 5. **Shared phone:** sign out, sign in as another parent: nothing of the first one, no push for them.
-6. **Lock screen:** a push shows the school's name and a fixed line only.
+6. **Lock screen:** a push shows the school's name and a fixed line only (for parents' health notices, "There's a health update about your child.": the area, never what happened).
 7. **Recent apps:** blank preview on Android 13 and newer.
 8. **An old phone (Android 8 or 9):** take a homework photo, hand it in, sign out; `Android/data/com.eakpustak.gurukul/files/Pictures` is empty.
 9. **Payment page:** opens over the app without the link's secret in the address bar; the same link opened a second time says it can't be used; closing it returns to the app, also after a UPI app.

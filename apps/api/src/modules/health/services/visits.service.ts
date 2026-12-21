@@ -5,6 +5,7 @@ import {
   type HealthVisitCreateSchema,
   type HealthVisitOutcome,
   type HealthVisitsList,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
@@ -123,7 +124,7 @@ export function visitsService(ctx: PlatformContext) {
               ]
                 .filter(Boolean)
                 .join(' '),
-              link: '/family',
+              link: familyLink('health.child', child.studentId),
               data: { studentId: child.studentId, visitId: r.id },
               dedupeKey: `health.visit:${r.id}`,
             });

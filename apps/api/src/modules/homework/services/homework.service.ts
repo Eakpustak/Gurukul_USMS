@@ -13,6 +13,7 @@ import {
   type HomeworkInputSchema,
   type HomeworkOptions,
   type HomeworkUpdateSchema,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type {
@@ -398,7 +399,7 @@ export function homeworkService(ctx: PlatformContext) {
           type: 'homework.homework.set',
           title: `${created.subject.name} homework: ${created.title}`,
           body: `Due ${day(body.dueOn)}`,
-          link: '/family',
+          link: familyLink('homework.child'),
           data: { homeworkId: created.id },
           dedupeKey: `homework.set:${created.id}`,
         });

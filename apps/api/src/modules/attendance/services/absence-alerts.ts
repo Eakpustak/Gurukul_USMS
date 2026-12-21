@@ -3,6 +3,7 @@ import {
   ATTENDANCE_STATUS_LABEL,
   todayIst,
   type AttendanceMarkedEvent,
+  familyLink,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
 import { notify, recipientsOf } from '../../core-notifications/index.js';
@@ -36,7 +37,7 @@ export function absenceAlerts(ctx: PlatformContext) {
         type: 'attendance.absent',
         title: `${k.firstName} is marked absent today`,
         body: 'If this is not right, please contact the class teacher.',
-        link: '/family',
+        link: familyLink('attendance.child', studentId),
         dedupeKey: `attendance.absent:${studentId}:${e.date}`,
       });
     }
@@ -53,7 +54,7 @@ export function absenceAlerts(ctx: PlatformContext) {
         type: 'attendance.corrected',
         title: `${k.firstName}'s attendance today was corrected`,
         body: `Now marked ${ATTENDANCE_STATUS_LABEL[c.status]}.`,
-        link: '/family',
+        link: familyLink('attendance.child', c.studentId),
         dedupeKey: `attendance.corrected:${c.studentId}:${e.date}`,
       });
     }

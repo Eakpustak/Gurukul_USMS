@@ -9,6 +9,7 @@ import {
   type ImportIssue,
   type ImportRowOutcome,
   type LibrarySettings,
+  familyLink,
 } from '@usms/shared';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import type { StoredRows } from '../../../platform/imports.js';
@@ -262,7 +263,7 @@ export function extrasService(ctx: PlatformContext) {
           type: 'library-books.overdue',
           title: `Library book overdue: ${l.copy.title.title}${p ? ` (${p.firstName})` : ''}`,
           body: `Due ${ymd(l.dueOn)}, ${late} ${late === 1 ? 'day' : 'days'} late. Please return it to the library${fine ? `; the late fine is ${formatPaise(fine)} so far` : ''}.`,
-          link: p ? '/family' : '/notifications',
+          link: p ? familyLink('library-books.child', l.studentId) : '/notifications',
           dedupeKey: `library-books.overdue:${l.id}:${today}`,
         });
       }

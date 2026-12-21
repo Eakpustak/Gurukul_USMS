@@ -85,7 +85,7 @@ None. A notification belongs to its recipient. Who gets notified is decided by t
 
 **Phone notifications (Firebase Cloud Messaging, HTTP v1).** The service account's key is sealed in the platform console (Services → Phone notifications; one for every school). Without it, queued pushes are dropped.
 
-- **Text:** title = the school's name; body = one fixed line per area (`push-text.ts`). Health, privacy, hostel and any type not listed get "There's something new for you." No names, marks, amounts or links. The payload has the notification's id and the school code.
+- **Text:** title = the school's name; body = one fixed line per area (`push-text.ts`), or per type where an area has none. Parents' health notices (`health.visit`, `health.suggestion.accepted|declined`) say "There's a health update about your child." (decided 2026-12-21: the area only, never what happened). The nurse's health notices, privacy, hostel and any type not listed get "There's something new for you." No names, marks, amounts or links. The payload has the notification's id and the school code.
 - **Sending:** after commit, the listener behind live updates wakes the queue; the scheduler picks up what a restart left. Rows are claimed with `SKIP LOCKED`, so each goes out from one instance. A push can repeat only if Firebase's answer was lost, and then replaces itself on the phone (same tag).
 - **Skipped:** already read, older than a day, the school isn't active.
 - **Failures:** Firebase busy or unreachable: five more tries, 30 s to about 2 h apart. A phone without the app is forgotten at once.
@@ -93,7 +93,7 @@ None. A notification belongs to its recipient. Who gets notified is decided by t
 
 ## 11. Dashboard widgets & ⌘K commands
 
-Bell in the top bar. No widget yet.
+Bell in the top bar: a short list on a wide screen with **See all notifications**; on a phone it opens `/notifications`, the whole list with each text in full. A notification opens its link as a whole address (`navigate({ href })`), so `?tab=` and `#card` survive. Parent notifications about one child link to `familyLink(card, studentId)` = `/family?child=<id>#<card>`; the parent home opens on that child and brings the card into view. No widget yet.
 
 ## 12. Acceptance criteria
 

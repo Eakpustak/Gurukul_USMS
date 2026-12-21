@@ -11,6 +11,7 @@ import {
   type ResultPublishSchema,
   type ResultPutSchema,
   type ResultSheet,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
@@ -413,7 +414,7 @@ export function resultsService(ctx: PlatformContext) {
                     ? `${r.name} results corrected`
                     : `${r.name} results are out`,
                 body: `${cls.label}: see them in the app.`,
-                link: '/family',
+                link: familyLink('exams.results'),
                 dedupeKey: `exams.result.published:${id}:${classId}:${now.getTime()}`,
               });
           }

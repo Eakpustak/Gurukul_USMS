@@ -3,6 +3,7 @@ import {
   todayIst,
   type DiaryNoteInputSchema,
   type DiaryNotes,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
@@ -114,7 +115,7 @@ export function diaryNotesService(ctx: PlatformContext) {
             type: 'diary.note.sent',
             title: `A note in the diary about ${child?.firstName ?? 'your child'}`,
             body: 'Open the diary to read it.',
-            link: '/family',
+            link: familyLink('diary.child', studentId),
             data: { noteId: note.id, studentId },
             dedupeKey: `diary.note:${note.id}`,
           });

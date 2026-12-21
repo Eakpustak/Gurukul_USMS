@@ -31,6 +31,12 @@ The home screen has a card for each part of school life:
 
 ![The parent's home screen on a phone](../images/parent-home.png)
 
+### Notifications
+
+The bell at the top shows what the school sent: a homework set, a note in the diary, a sick-room visit, a fee reminder and so on. On a phone the bell opens the **Notifications** page with the whole of each message. **Tap a notification to open what it is about**: the right child's card on the home screen, for example their Health card after a sick-room visit.
+
+In the Android app a notification also arrives on the phone. Because anyone can see a locked phone, it says only the area, for example "There's a homework update." or "There's a health update about your child.", never a name or what happened. Tap it to read the rest in the app.
+
 > **Note:** Fees, results and hall tickets in the parent app each have their own switch. The school turns them on when it's ready, for example results only once they're published.
 
 ![Fees in the parent app](../images/parent-fees.png)

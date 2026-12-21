@@ -97,6 +97,11 @@ const profileRoute = createRoute({
   path: '/profile',
   component: lazyRouteComponent(() => import('./pages/ProfilePage'), 'ProfilePage'),
 });
+const notificationsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/notifications',
+  component: lazyRouteComponent(() => import('./pages/NotificationsPage'), 'NotificationsPage'),
+});
 const settingsRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/settings',
@@ -143,6 +148,7 @@ const routeTree = rootRoute.addChildren([
     auditRoute,
     calendarRoute,
     profileRoute,
+    notificationsRoute,
     settingsRoute,
     appPosterRoute,
     ...moduleRoutes,

@@ -11,6 +11,7 @@ import {
   type DiaryOptions,
   type DiaryAcks,
   type DiaryPage,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
@@ -457,7 +458,7 @@ export function diaryService(ctx: PlatformContext) {
           ]
             .join(', ')
             .concat(page.ackRequested ? '. Please tap Seen once you’ve read it.' : ''),
-          link: '/family',
+          link: familyLink('diary.child'),
           data: { pageId },
           dedupeKey: `diary.publish:${pageId}`,
         });
@@ -498,7 +499,7 @@ export function diaryService(ctx: PlatformContext) {
                 type: 'diary.page.ack_requested',
                 title: `Please confirm you’ve seen the class diary for ${place.label}: ${day(date)}`,
                 body: 'Open it on the Class diary card and tap Seen.',
-                link: '/family',
+                link: familyLink('diary.child'),
                 data: { pageId },
                 dedupeKey: `diary.ack:${pageId}`,
               })

@@ -10,6 +10,7 @@ import {
   type HandInReviewSchema,
   type HomeworkHandIns,
   type HomeworkMark,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type {
@@ -342,7 +343,7 @@ export function handInsService(ctx: PlatformContext) {
           type: 'homework.hand_in.reviewed',
           title: `${hw.subject.name} homework checked: ${HOMEWORK_MARK_LABEL[body.mark]}`,
           body: hw.title,
-          link: '/family',
+          link: familyLink('homework.child', studentId),
           data: { homeworkId: hw.id, studentId },
           dedupeKey: `homework.reviewed:${h.id}:${Date.now()}`,
         });
@@ -390,7 +391,7 @@ export function handInsService(ctx: PlatformContext) {
           type: 'homework.hand_in.returned',
           title: `${hw.subject.name} homework sent back to redo`,
           body: note,
-          link: '/family',
+          link: familyLink('homework.child', studentId),
           data: { homeworkId: hw.id, studentId },
           dedupeKey: `homework.returned:${h.id}:${Date.now()}`,
         });
