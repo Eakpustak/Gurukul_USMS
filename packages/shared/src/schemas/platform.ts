@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ParentLanguageSchema } from '../languages.js';
-import { LightShadeSchema, SchoolColoursSchema } from '../school-colours.js';
+import { LightShadeSchema, SchoolColoursSchema } from './school-colours.js';
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../weak-password.js';
 
 /** Platform console (ADR-025): EakPustak operators manage schools, never the data inside them. */

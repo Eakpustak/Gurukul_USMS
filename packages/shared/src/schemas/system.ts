@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { AuthUserSchema } from './auth.js';
 import { BillingNoticeSchema } from './billing.js';
 import { ParentLanguageSchema } from '../languages.js';
-import { LightShadeSchema, SchoolColoursSchema } from '../school-colours.js';
+import { LightShadeSchema, SchoolColoursSchema } from './school-colours.js';
 import { MODULE_GROUPS } from './modules.js';
 
 export const BootstrapSchema = z.object({

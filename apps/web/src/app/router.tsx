@@ -11,8 +11,7 @@ import { authSnapshot } from '../lib/auth';
 import { clientModules } from '../modules/_registry.gen';
 import { AppShell } from './shell/AppShell';
 import { ModuleGate } from './shell/ModuleGate';
-import { LoginPage } from './pages/LoginPage';
-import { DashboardPage } from './pages/DashboardPage';
+import { HomePage } from './pages/HomePage';
 import { NotFoundPage, RouteErrorPage } from './pages/StatusPages';
 
 interface RouterContext {
@@ -34,7 +33,8 @@ const loginRoute = createRoute({
     await authSnapshot.ready;
     if (authSnapshot.status === 'signed-in') throw redirect({ to: '/' });
   },
-  component: LoginPage,
+  // Its own chunk: signed-in people never need it, and it brings the form schemas (UX-022).
+  component: lazyRouteComponent(() => import('./pages/LoginPage'), 'LoginPage'),
 });
 
 // Outside the shell and open to everyone: Google Play links here (ADR-030 (9)).
@@ -69,7 +69,7 @@ const appRoute = createRoute({
 const dashboardRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
-  component: DashboardPage,
+  component: HomePage,
 });
 // Admin pages are split out of the shell chunk (DESIGN §12 budget: shell ≤ 180 kB gz).
 const modulesRoute = createRoute({
