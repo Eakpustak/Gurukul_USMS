@@ -150,6 +150,13 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - Now: `PageTabs` with `?tab=`, `PageHeader` per section (My security gained one), and `table-cards` with labels on the three tables. The printable tax invoice is unchanged.
 - Web tests 113 of 113, types and lint clean. No browser run with an operator session; not on a real phone.
 
+## Movement (M10, 2026-12-21)
+
+- Before: one 200 ms rise on the way in for every dialog, menu and the phone menu, and nothing on the way out; the phone menu rose instead of sliding.
+- Now (CSS only, no library): menus and popovers 160 ms in / 120 ms out; dialogs are a sheet from the bottom on phones (240 / 180 ms) and a 4 px rise in the middle from 640 px (200 / 140 ms); the phone menu slides up and back down; the dim layer fades. Radix keeps a closing panel until its animation ends.
+- Reduced motion: the existing global rule cuts every animation to 0.01 ms, which still ends it, so panels close at once.
+- ui tests 25 of 25 (one new: the dialog carries its movement), web 115 of 115, types and lint clean, the production build carries all six keyframes. Not watched in a browser, with reduced motion on, or on a phone.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

@@ -102,7 +102,7 @@ export function TopBar({ user, live, onPalette, onSignOut }: Props) {
             <Popover.Content
               align="end"
               sideOffset={8}
-              className="z-50 flex w-72 flex-col rounded-[var(--radius-card)] bg-surface-1 p-1 text-sm shadow-pop animate-rise"
+              className="z-50 flex w-72 flex-col rounded-[var(--radius-card)] bg-surface-1 p-1 text-sm shadow-pop motion-pop"
             >
               <div className="flex flex-col px-3 py-2.5">
                 <p className="truncate font-medium">{user.name}</p>

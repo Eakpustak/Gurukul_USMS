@@ -21,7 +21,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-013](#ux-013) | P2       | Some text is too faint                                                      | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
-| [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | TRIAGED     |
+| [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | IN_PROGRESS |
 | [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
@@ -260,7 +260,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-016
 
-**Movement is uneven** · P3 · All · TRIAGED
+**Movement is uneven** · P3 · All · IN_PROGRESS
 
 - Routes: Dialogs, drawer, menus
 - Now: Dialogs and the drawer appear with a rise and vanish at once; the drawer rises instead of sliding.
@@ -271,7 +271,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: CSS only, timings in design-system.md
 - Done when: Works with reduced motion
 - Depends on: none
-- Verification: not started
+- Verification: 2026-12-21, code: `motion-pop`, `motion-dialog`, `motion-sheet`, `motion-overlay` in `tokens.css` with closing animations; the reduced-motion rule makes them instant, so Radix still removes the panel. Built CSS checked; not yet watched in a browser or with reduced motion switched on
 
 ## UX-017
 
