@@ -23,11 +23,12 @@ import {
   Skeleton,
   cn,
   toast,
-  DateInput,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { DayPicker } from '../../../lib/DayPicker';
 import { formatDate } from '../../../lib/format';
 import { usePassActions, usePasses, usePickupList } from '../api';
 import { Avatar, ChildFinder } from './parts';
@@ -85,33 +86,22 @@ export default function PassesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Visitors</h1>
-          <p className="text-sm text-muted">
-            Children leaving before school ends: the office approves every pass.
-          </p>
-        </div>
-        {d?.canRequest && isToday ? (
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus aria-hidden /> New gate pass
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Visitors"
+        actions={
+          d?.canRequest && isToday ? (
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus aria-hidden /> New gate pass
+            </Button>
+          ) : null
+        }
+      >
+        Children leaving before school ends: the office approves every pass.
+      </PageHeader>
       <VisitorsTabs />
 
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Day">
-          {(p) => (
-            <DateInput
-              {...p}
-              className="w-44"
-              max={today}
-              value={date}
-              onChange={(iso) => setDate(iso || today)}
-            />
-          )}
-        </Field>
+        <DayPicker value={date} today={today} max={today} onChange={setDate} />
         {waiting ? (
           <p className="pb-2 text-sm" aria-live="polite">
             <span className="font-semibold tabular-nums text-warning">{waiting}</span> waiting for

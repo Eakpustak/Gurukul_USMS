@@ -16,6 +16,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - **Timetable has tabs**: Weekly timetable, Teachers, Substitutes and Bell schedules. The menu opens the weekly timetable.
 - **Diary and Homework open on your section**: the last one you chose on this device; before that, the diary opens on the class you are class teacher of. Choosing the day looks the same in the diary, attendance and substitutes.
 - **Students has tabs**: Register, Corrections (with how many wait), ID cards and Promote. Import and Admit student stay as buttons on the register.
+- **Campus pages share one header** (#66): transport, visitors, library books and health now have the same title, line and buttons as every other page. Choosing the day in the gate register, gate passes and the sick room looks like the diary and attendance, with the day before, the next day and Today. Routes on the bus riders page and the Books out filter are the same rounded filters as everywhere else.
 - **Admissions on a phone**: the seats of each class fold behind one button, so the applications come first. Certificates that aren't issued yet say so instead of showing a dash.
 - **Long lists show 25 rows at a time, 10 on a phone** (UX-020) on the fee counter and Year end, with **Show more** under them. Totals still count everyone.
 - **One page header**: Expenses, Hostel, Inventory, Payroll, Reports, Service books and Staff attendance now have the same title size and left edge as every other page. Roles are shown by name (“Gate security”), never by key.

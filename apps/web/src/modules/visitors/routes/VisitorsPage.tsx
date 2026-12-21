@@ -25,11 +25,12 @@ import {
   Skeleton,
   cn,
   toast,
-  DateInput,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
+import { DayPicker } from '../../../lib/DayPicker';
 import { useCan } from '../../../lib/bootstrap';
 import { resizePhoto, toBase64 } from '../../../lib/files';
 import { formatDate } from '../../../lib/format';
@@ -88,33 +89,22 @@ export default function VisitorsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">Visitors</h1>
-          <p className="text-sm text-muted">
-            Who came in at the gate, whom they met, and when they left.
-          </p>
-        </div>
-        {canRecord && isToday ? (
-          <Button variant="primary" onClick={() => setCheckingIn(true)}>
-            <Plus aria-hidden /> Check in
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        title="Visitors"
+        actions={
+          canRecord && isToday ? (
+            <Button variant="primary" onClick={() => setCheckingIn(true)}>
+              <Plus aria-hidden /> Check in
+            </Button>
+          ) : null
+        }
+      >
+        Who came in at the gate, whom they met, and when they left.
+      </PageHeader>
       <VisitorsTabs />
 
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Day">
-          {(p) => (
-            <DateInput
-              {...p}
-              className="w-44"
-              max={today}
-              value={date}
-              onChange={(iso) => setDate(iso || today)}
-            />
-          )}
-        </Field>
+        <DayPicker value={date} today={today} max={today} onChange={setDate} />
         <Field label="Search">
           {(p) => (
             <div className="relative">

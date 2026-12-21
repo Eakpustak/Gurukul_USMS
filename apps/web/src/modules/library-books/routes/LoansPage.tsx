@@ -1,7 +1,17 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { BookCheck } from 'lucide-react';
 import { LIBRARY_BOOKS_PERMISSIONS as P, formatPaise, type LibraryLoan } from '@usms/shared';
-import { Badge, Button, Card, EmptyState, ErrorState, Skeleton, cn } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  cn,
+  PageHeader,
+  Segmented,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { useCan } from '../../../lib/bootstrap';
 import { formatDate } from '../../../lib/format';
@@ -41,32 +51,17 @@ export default function LoansPage() {
   const manage = useCan(P.loanManage);
   const d = q.data;
   const pages = d ? Math.max(1, Math.ceil(d.total / d.pageSize)) : 1;
-  const views: Array<[View, string]> = [
-    ['out', d ? `All out (${d.counts.out})` : 'All out'],
-    ['overdue', d ? `Overdue (${d.counts.overdue})` : 'Overdue'],
-    ['returned', 'Returned'],
-  ];
+  const views = [
+    { value: 'out', label: 'All out', count: d?.counts.out },
+    { value: 'overdue', label: 'Overdue', count: d?.counts.overdue },
+    { value: 'returned', label: 'Returned' },
+  ] as const;
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-[2rem] font-semibold leading-tight">Library books</h1>
-        <p className="text-sm text-muted">Who has which book, and when it is due back.</p>
-      </header>
+      <PageHeader title="Library books">Who has which book, and when it is due back.</PageHeader>
       <LibraryTabs />
-      <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
-        {views.map(([v, label]) => (
-          <Button
-            key={v}
-            size="sm"
-            variant={v === view ? 'primary' : 'outline'}
-            aria-pressed={v === view}
-            onClick={() => go(v)}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
+      <Segmented label="Show" options={views} value={view} onChange={(v) => go(v)} />
       {q.isError ? (
         <Card>
           <ErrorState

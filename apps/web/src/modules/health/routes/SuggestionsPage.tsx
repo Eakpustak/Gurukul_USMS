@@ -20,6 +20,7 @@ import {
   toast,
   FormActions,
   TableScroll,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatIst } from '../../../lib/format';
@@ -49,13 +50,10 @@ export default function SuggestionsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-[2rem] font-semibold leading-tight">Health</h1>
-        <p className="text-sm text-muted">
-          Changes parents suggested from the parent app. Nothing changes on a record until you
-          accept it.
-        </p>
-      </header>
+      <PageHeader title="Health">
+        Changes parents suggested from the parent app. Nothing changes on a record until you accept
+        it.
+      </PageHeader>
       <HealthTabs />
       {q.isError ? (
         <Card>

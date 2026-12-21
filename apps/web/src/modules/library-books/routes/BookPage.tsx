@@ -8,7 +8,16 @@ import {
   type LibraryCopy,
   type LibraryCopyStatus,
 } from '@usms/shared';
-import { Badge, Button, Card, ErrorState, Skeleton, toast, TableScroll } from '@usms/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorState,
+  Skeleton,
+  toast,
+  TableScroll,
+  PageHeader,
+} from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
 import { useBookActions, useBookTitle, useBookTitles } from '../api';
@@ -63,35 +72,36 @@ export default function BookPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Link
-        to={'/library-books' as string}
-        className="flex w-fit items-center gap-1 text-sm text-muted hover:text-text touch:min-h-11"
+      <PageHeader
+        back={
+          <Link
+            to={'/library-books' as string}
+            className="flex w-fit items-center gap-1 text-sm text-muted hover:text-text touch:min-h-11"
+          >
+            <ArrowLeft aria-hidden className="size-4" /> Library books
+          </Link>
+        }
+        title={b.title}
+        actions={
+          b.canManage ? (
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link to={LABELS} search={{ title: b.id } as never}>
+                  <Tags aria-hidden /> Labels
+                </Link>
+              </Button>
+              <Button variant="outline" onClick={() => setDialog({ kind: 'edit' })}>
+                <Pencil aria-hidden /> Change details
+              </Button>
+              <Button variant="primary" onClick={() => setDialog({ kind: 'copies' })}>
+                <Plus aria-hidden /> Add copies
+              </Button>
+            </div>
+          ) : null
+        }
       >
-        <ArrowLeft aria-hidden className="size-4" /> Library books
-      </Link>
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[2rem] font-semibold leading-tight">{b.title}</h1>
-          <p className="text-sm text-muted">
-            {b.available} of {b.copies} {b.copies === 1 ? 'copy' : 'copies'} on the shelf
-          </p>
-        </div>
-        {b.canManage ? (
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link to={LABELS} search={{ title: b.id } as never}>
-                <Tags aria-hidden /> Labels
-              </Link>
-            </Button>
-            <Button variant="outline" onClick={() => setDialog({ kind: 'edit' })}>
-              <Pencil aria-hidden /> Change details
-            </Button>
-            <Button variant="primary" onClick={() => setDialog({ kind: 'copies' })}>
-              <Plus aria-hidden /> Add copies
-            </Button>
-          </div>
-        ) : null}
-      </header>
+        {b.available} of {b.copies} {b.copies === 1 ? 'copy' : 'copies'} on the shelf
+      </PageHeader>
 
       <Card className="px-5 py-4">
         <div className="mb-4">

@@ -117,6 +117,13 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - Web tests 113 of 113, ui tests 24 of 24, types, lint and module boundaries clean. One web test timed out while the crawl ran and passed in the full run after it.
 - Not checked: a real phone; substitutes on a working day (the demo day is a Sunday); homework with rows after this change (Class 6-A has none).
 
+## Campus (M9, fifth group, 2026-12-21)
+
+- Tabs and phone cards for these modules came with M8b. This step gives transport, visitors, library books and health the shared `PageHeader` (with the book page's way back in `back`), moves the gate register, gate passes and sick room to `lib/DayPicker`, and turns the bus route chips and the Books out filter into `Segmented`.
+- The library catalogue and parent suggestions tables keep their table: they have two or three columns and fitted at 320 px in the audit.
+- Web tests 113 of 113, types and lint clean.
+- Not checked: no browser run this time (no dev server or database was running); a real phone.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

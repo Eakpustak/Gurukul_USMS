@@ -23,6 +23,7 @@ import {
   toast,
   Select,
   FormActions,
+  PageHeader,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { resizePhoto, toBase64 } from '../../../lib/files';
@@ -60,12 +61,9 @@ export default function PickupPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <h1 className="text-[2rem] font-semibold leading-tight">Visitors</h1>
-        <p className="text-sm text-muted">
-          Who may collect each child: their guardians, and anyone else the office adds.
-        </p>
-      </header>
+      <PageHeader title="Visitors">
+        Who may collect each child: their guardians, and anyone else the office adds.
+      </PageHeader>
       <VisitorsTabs />
       <ChildFinder onPick={choose} />
       {studentId ? (
