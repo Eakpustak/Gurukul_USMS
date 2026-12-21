@@ -152,6 +152,7 @@ const real: Record<string, string | undefined> = {
     (i) => i && `/privacy/requests/${i}`,
   ),
   '/staff/$id': `/staff/${D.kavya}`,
+  '/family/$card': '/family/diary.child',
   '/students/$id': `/students/${D.aarav}`,
   '/verify/$code': '/verify/unknown-code',
 };

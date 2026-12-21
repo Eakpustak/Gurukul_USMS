@@ -103,7 +103,7 @@ export interface ClientChildCard {
   permission?: string;
   /** Cards with the same group share one card, a tab each; alone, a card shows as usual. */
   tab?: { group: string; label: string };
-  /** A place in the parent's phone bar that opens the home at this card. */
+  /** A place in the parent's phone bar; it opens the card on a page of its own (`/family/$card`). */
   quick?: { label: string; icon: string };
   component: () => Promise<{ default: ComponentType<ChildCardProps> }>;
 }

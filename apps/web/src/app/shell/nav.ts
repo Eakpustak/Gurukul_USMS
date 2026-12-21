@@ -136,12 +136,15 @@ export function navGroups(modules: NavEntry[], admin: NavEntry[]): NavGroup[] {
 /** Cards of the parent home that get a place in the phone bar. */
 export function cardNav(clientModules: ClientModule[], b: Bootstrap | undefined): NavEntry[] {
   const on = new Set(b?.modules.filter((m) => m.enabled).map((m) => m.key));
-  return clientModules
-    .filter((m) => on.has(m.key))
-    .flatMap((m) => Object.entries(m.childCards ?? {}))
-    .filter(([, c]) => c.quick && allowed(b)(c))
-    .sort(([, a], [, z]) => a.order - z.order)
-    .map(([id, c]) => ({ ...c.quick!, to: FAMILY_HOME.to, hash: id }));
+  return (
+    clientModules
+      .filter((m) => on.has(m.key))
+      .flatMap((m) => Object.entries(m.childCards ?? {}))
+      .filter(([, c]) => c.quick && allowed(b)(c))
+      .sort(([, a], [, z]) => a.order - z.order)
+      // Its own page, not a jump down the home (#87).
+      .map(([id, c]) => ({ ...c.quick!, to: `${FAMILY_HOME.to}/${id}` }))
+  );
 }
 
 /**

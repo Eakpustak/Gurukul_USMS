@@ -19,6 +19,13 @@ export default defineClientModule({
       component: () => import('./routes/FamilyPage'),
     },
     {
+      // One card of the parent home on its own page: the phone bar opens these (#87).
+      path: '/family/$card',
+      title: 'My children',
+      permission: STUDENTS_PERMISSIONS.childRead,
+      component: () => import('./routes/FamilyCardPage'),
+    },
+    {
       path: '/students',
       title: 'Students',
       permission: STUDENTS_PERMISSIONS.studentRead,
