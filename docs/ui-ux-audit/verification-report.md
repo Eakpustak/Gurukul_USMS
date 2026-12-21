@@ -176,6 +176,16 @@ Headless Chrome over the demo school (`tools/ui-audit`), 111 routes as a role th
 - Left: React DOM (~60 kB), Zod (25 kB, used by sign-in, password and colour checks), router, query, toasts, icons, the sign-in page.
 - Checks: shared 117 tests, web 115, API types, API module and RBAC tests 17, boundaries. axe not run yet (no axe on this machine).
 
+## Phone pass again, on a school day (M11, M12, 2026-12-21)
+
+Headless Chrome over the demo school on a Monday, with axe 4.14 in light and dark and at 360 px: every role's dashboard, attendance, the class diary with a filled page, substitutes, the parent home, Modules, the fee counter, sign-in, the platform sign-in and the new privacy policy.
+
+- Nothing slides sideways at 320–430 px except the platform sign-in by 1 px at 320 (no element is wider: rounding; operators only, not in the app). Nothing cut off.
+- The class diary with a filled page fits (3.7 screens at 360); attendance and substitutes on a school day fit in under 1.5 screens.
+- axe: none in dark; `link-in-text-block` (serious) on the principal's and office's dashboards: "Your week" on the Today's classes tile, a link shown by colour only. It and "Add subjects first" on a class are now underlined.
+- Modules measured 14 screens here because the crawler opens a page wide and then narrows it; the groups fold when a page opens on a phone (1.3 screens at 360, measured opening it there).
+- The privacy policy: no overflow, 4.8 screens at 360, axe clean.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

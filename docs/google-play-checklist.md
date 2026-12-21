@@ -37,7 +37,7 @@ What Google asks for before Gurukul can be published. Rules checked on 2026-12-1
 
 ## Privacy
 
-- [ ] **Privacy policy** at a public address, linked in Play and in the app. It needs a lawyer: India's DPDP Act, children's data, and who answers for what between the school and EakPustak
+- [ ] **Privacy policy** at a public address, linked in Play and in the app. Written 2026-12-21: `https://gurukul.eakpustak.com/privacy-policy` (`PrivacyPolicyPage.tsx`), linked from sign-in, the profile, Delete account and the app's first screen (opened in the phone's browser). Still needs a lawyer before publishing: India's DPDP Act, children's data, and who answers for what between the school and EakPustak; and the contact address `PRIVACY_CONTACT` confirmed
 - [ ] **Data safety form.** What the app really handles, to copy into it:
 
 | Data                                                      | Why                           | Notes                                                                  |

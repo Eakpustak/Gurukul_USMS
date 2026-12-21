@@ -382,6 +382,7 @@ const odia: Record<string, string> = {
     'ଆପ୍ ବନ୍ଦ ଥିଲେ ମଧ୍ୟ ସ୍କୁଲର ନୂଆ କଥା ଜାଣନ୍ତୁ। ଫୋନରେ କେବଳ କିଛି ନୂଆ ଅଛି ବୋଲି ଦେଖାଯାଏ, ନାମ କିମ୍ବା ବିବରଣୀ କେବେ ନୁହେଁ।',
   'Turn on': 'ଚାଲୁ କରନ୍ତୁ',
   'Delete account': 'ଖାତା ହଟାନ୍ତୁ',
+  'Privacy policy': 'ଗୋପନୀୟତା ନୀତି',
   'Delete your account': 'ନିଜ ଖାତା ହଟାନ୍ତୁ',
   'Delete your account?': 'ନିଜ ଖାତା ହଟାଇବେ?',
   'Delete my account': 'ମୋ ଖାତା ହଟାନ୍ତୁ',

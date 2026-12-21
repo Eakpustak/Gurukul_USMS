@@ -44,6 +44,13 @@ const deleteAccountRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/DeleteAccountPage'), 'DeleteAccountPage'),
 });
 
+// Public too: the privacy policy Google Play and the app's first screen link to.
+const privacyPolicyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy-policy',
+  component: lazyRouteComponent(() => import('./pages/PrivacyPolicyPage'), 'PrivacyPolicyPage'),
+});
+
 // Platform console (ADR-025): its own sign-in and session, outside the school app and its shell.
 const platformRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -140,6 +147,7 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   platformRoute,
   deleteAccountRoute,
+  privacyPolicyRoute,
   ...publicModuleRoutes,
   appRoute.addChildren([
     dashboardRoute,

@@ -2,7 +2,8 @@ import { ArrowLeft, QrCode } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { MobileSchool } from '@usms/shared';
 import { Button, Field, Input, Logo, ThemeSwitch } from '@usms/ui';
-import { apiUrl } from '../../lib/address';
+import { apiUrl, publicUrl } from '../../lib/address';
+import { phoneBrowser } from '../../lib/documents';
 import { ApiError } from '../../lib/api-error';
 import { scanQr } from './phone';
 import { findSchool, schoolCode } from './school';
@@ -131,7 +132,22 @@ export function SchoolPage({ onChosen }: { onChosen: (s: MobileSchool) => Promis
           </p>
         ) : null}
       </main>
-      <p className="text-center text-xs text-muted">© EakPustak</p>
+      <p className="text-center text-xs text-muted">
+        © EakPustak ·{' '}
+        <a
+          href={publicUrl('/privacy-policy')}
+          onClick={(e) => {
+            // No web pages before a school is chosen: the phone's browser shows it.
+            const open = phoneBrowser();
+            if (!open) return;
+            e.preventDefault();
+            void open(publicUrl('/privacy-policy'));
+          }}
+          className="underline underline-offset-2"
+        >
+          Privacy policy
+        </a>
+      </p>
     </div>
   );
 }

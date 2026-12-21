@@ -66,7 +66,7 @@ export default function TodayClassesWidget() {
     return (
       <p className="text-sm text-muted">
         No classes for you today.{' '}
-        <Link to={WEEK} className="text-brand-text underline-offset-2 hover:underline">
+        <Link to={WEEK} className="text-brand-text underline underline-offset-2">
           Your week
         </Link>
       </p>
