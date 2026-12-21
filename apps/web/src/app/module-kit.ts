@@ -107,6 +107,11 @@ export interface ClientChildCard {
   tab?: { group: string; label: string };
   /** A place in the parent's phone bar; it opens the card on a page of its own (`/family/$card`). */
   quick?: { label: string; icon: string };
+  /**
+   * Looked at now and then, not every day: on the parent home it is one line that opens the card
+   * on a page of its own (`/family/$card`), which keeps the home short on a phone (UX-020).
+   */
+  fold?: { label: string; icon: string };
   component: () => Promise<{ default: ComponentType<ChildCardProps> }>;
 }
 export interface ChildCardProps {

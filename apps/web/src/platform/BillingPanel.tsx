@@ -29,6 +29,7 @@ import {
   FormActions,
   TableScroll,
   PageHeader,
+  useKept,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { InvoiceDetailsCard } from './InvoiceDetailsCard';
@@ -373,15 +374,16 @@ export function SchoolPlanDialog({
   school: PlatformSchool | null;
   onClose: () => void;
 }) {
+  const keptSchool = useKept(school);
   return (
     <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
-      {school ? (
+      {keptSchool ? (
         <DialogContent
-          title={`Billing plan: ${school.name}`}
+          title={`Billing plan: ${keptSchool.name}`}
           description="Prices are the school's own, per student per academic year, before GST."
           className="max-w-2xl"
         >
-          <PlanForm school={school} onClose={onClose} />
+          <PlanForm school={keptSchool} onClose={onClose} />
         </DialogContent>
       ) : null}
     </Dialog>

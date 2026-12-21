@@ -83,7 +83,7 @@ function ResultItem({
         </span>
         <span className="flex items-center gap-2">
           {r.percent !== null ? (
-            <span className="text-right tabular-nums">
+            <span className="shrink-0 whitespace-nowrap text-right tabular-nums">
               <span className="block font-semibold">{pct(r.percent)}</span>
               {r.grade ? <span className="block text-xs text-muted">{r.grade}</span> : null}
             </span>

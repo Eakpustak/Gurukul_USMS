@@ -63,7 +63,7 @@ In **Settings → Sign-in**, choose any mix of:
 
 ## Turning parts of the app on and off
 
-The Super Admin switches each part of the app (attendance, fees, exams…) on or off in **Modules**. Some extras for parents, such as seeing fees or results in the parent app, are separate switches. Turn them on when your school is ready. Switching something off hides it but keeps its data.
+The Super Admin switches each part of the app (attendance, fees, exams…) on or off in **Modules**. Some extras for parents, such as seeing fees or results in the parent app, are separate switches. Turn them on when your school is ready. Switching something off hides it but keeps its data. On a phone the groups start folded, each with how many of its parts are on; tap one to open it, or search.
 
 ![Modules: turn parts of the app on or off for your school](../images/modules.png)
 

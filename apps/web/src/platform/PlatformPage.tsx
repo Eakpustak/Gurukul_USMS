@@ -48,6 +48,7 @@ import {
   toast,
   TableScroll,
   PageHeader,
+  useKept,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { PageTabs } from '../lib/PageTabs';
@@ -451,6 +452,8 @@ function Schools() {
   const [renaming, setRenaming] = useState<PlatformSchool | null>(null);
   const [pausing, setPausing] = useState<PlatformSchool | null>(null);
   const [servicesOf, setServicesOf] = useState<PlatformSchool | null>(null);
+  const keptServicesOf = useKept(servicesOf);
+  const keptPausing = useKept(pausing);
   const [deleting, setDeleting] = useState<PlatformSchool | null>(null);
   const [resetting, setResetting] = useState<PlatformSchool | null>(null);
   const [languagesOf, setLanguagesOf] = useState<PlatformSchool | null>(null);
@@ -649,15 +652,15 @@ function Schools() {
         <SchoolLanguages school={languagesOf} onClose={() => setLanguagesOf(null)} />
       ) : null}
       <Dialog open={!!servicesOf} onOpenChange={(o) => !o && setServicesOf(null)}>
-        {servicesOf ? (
+        {keptServicesOf ? (
           <DialogContent
-            title={`Services for ${servicesOf.name}`}
+            title={`Services for ${keptServicesOf.name}`}
             description="The school's own setup replaces the platform default for this school only."
             className="max-w-2xl"
           >
             <div className="flex flex-col gap-4">
-              <ServicesPanel schoolId={servicesOf.id} />
-              <MessagingPanel schoolId={servicesOf.id} />
+              <ServicesPanel schoolId={keptServicesOf.id} />
+              <MessagingPanel schoolId={keptServicesOf.id} />
             </div>
           </DialogContent>
         ) : null}
@@ -666,9 +669,9 @@ function Schools() {
       <ResetAdmin school={resetting} address={address} onClose={() => setResetting(null)} />
       <SchoolPlanDialog school={planOf} onClose={() => setPlanOf(null)} />
       <Dialog open={!!pausing} onOpenChange={(o) => !o && setPausing(null)}>
-        {pausing ? (
+        {keptPausing ? (
           <DialogContent
-            title={`Suspend ${pausing.name}?`}
+            title={`Suspend ${keptPausing.name}?`}
             description="Everyone at the school is signed out within a minute and can't sign in until you reactivate it. Nothing is deleted."
             footer={
               <>
@@ -680,10 +683,10 @@ function Schools() {
                   loading={update.isPending}
                   onClick={() =>
                     update.mutate(
-                      { id: pausing.id, status: 'suspended' },
+                      { id: keptPausing.id, status: 'suspended' },
                       {
                         onSuccess: () => {
-                          toast.success(`${pausing.name} is suspended`);
+                          toast.success(`${keptPausing.name} is suspended`);
                           setPausing(null);
                         },
                         onError: (e) => toast.error(problem(e).message),
@@ -933,6 +936,7 @@ function SchoolLanguages({ school, onClose }: { school: PlatformSchool; onClose:
 }
 
 function RenameSchool({ school, onClose }: { school: PlatformSchool | null; onClose: () => void }) {
+  const keptSchool = useKept(school);
   const update = useUpdateSchool();
   const [name, setName] = useState('');
   useEffect(() => {
@@ -944,7 +948,7 @@ function RenameSchool({ school, onClose }: { school: PlatformSchool | null; onCl
   }, [school]);
   return (
     <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
-      {school ? (
+      {keptSchool ? (
         <DialogContent
           title="Rename school"
           description="The address stays the same. The school's own profile name is set by the school."
@@ -958,7 +962,7 @@ function RenameSchool({ school, onClose }: { school: PlatformSchool | null; onCl
                 type="submit"
                 form="rename-school"
                 loading={update.isPending}
-                disabled={name.trim().length < 3 || name.trim() === school.name}
+                disabled={name.trim().length < 3 || name.trim() === keptSchool.name}
               >
                 Save
               </Button>
@@ -970,7 +974,7 @@ function RenameSchool({ school, onClose }: { school: PlatformSchool | null; onCl
             onSubmit={(e) => {
               e.preventDefault();
               update.mutate(
-                { id: school.id, name: name.trim() },
+                { id: keptSchool.id, name: name.trim() },
                 {
                   onSuccess: () => {
                     toast.success('School renamed');
@@ -1228,6 +1232,7 @@ function SetupProgress({ done, total }: { done: number; total: number }) {
 
 /** Type the address + password (and code) to delete; the school closes now, erased in 30 days. */
 function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onClose: () => void }) {
+  const keptSchool = useKept(school);
   const me = useOperator().data;
   const del = useDeleteSchool();
   const [confirm, setConfirm] = useState('');
@@ -1242,9 +1247,9 @@ function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onCl
   }, [school]);
   return (
     <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
-      {school ? (
+      {keptSchool ? (
         <DialogContent
-          title={`Delete ${school.name}?`}
+          title={`Delete ${keptSchool.name}?`}
           description="Everyone at the school is signed out and nobody can sign in. You can restore it for 30 days; after that every student, staff member, mark, fee record and file of the school is erased for good."
           footer={
             <>
@@ -1256,7 +1261,7 @@ function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onCl
                 type="submit"
                 form="delete-school"
                 loading={del.isPending}
-                disabled={confirm.trim() !== school.slug || !password}
+                disabled={confirm.trim() !== keptSchool.slug || !password}
               >
                 Delete school
               </Button>
@@ -1269,11 +1274,11 @@ function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onCl
             onSubmit={(e) => {
               e.preventDefault();
               del.mutate(
-                { id: school.id, confirm, password, ...(code ? { code } : {}) },
+                { id: keptSchool.id, confirm, password, ...(code ? { code } : {}) },
                 {
                   onSuccess: (r) => {
                     toast.success(
-                      `${school.name} is closed and will be erased on ${date.format(new Date(r.deleteAfter!))}`,
+                      `${keptSchool.name} is closed and will be erased on ${date.format(new Date(r.deleteAfter!))}`,
                     );
                     onClose();
                   },
@@ -1282,7 +1287,7 @@ function DeleteSchool({ school, onClose }: { school: PlatformSchool | null; onCl
             }}
           >
             <Field
-              label={`Type ${school.slug} to confirm`}
+              label={`Type ${keptSchool.slug} to confirm`}
               error={fieldError(del.error, 'confirm')}
             >
               {(p) => (
@@ -1343,6 +1348,7 @@ function ResetAdmin({
   address: (slug: string) => string;
   onClose: () => void;
 }) {
+  const keptSchool = useKept(school);
   const me = useOperator().data;
   const admins = useSchoolAdmins(school?.id);
   const reset = useResetSchoolAdmin();
@@ -1364,7 +1370,7 @@ function ResetAdmin({
   const done = reset.data;
   return (
     <Dialog open={!!school} onOpenChange={(o) => !o && onClose()}>
-      {school && done ? (
+      {keptSchool && done ? (
         <DialogContent
           title="New password ready"
           description="Give the Super Admin these details. The password is shown only now; they choose their own at their next sign-in. They were signed out everywhere."
@@ -1376,7 +1382,7 @@ function ResetAdmin({
         >
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-[var(--radius-input)] border border-border bg-surface-2 p-4 text-sm">
             <dt className="text-muted">Address</dt>
-            <dd className="font-mono">{address(school.slug)}</dd>
+            <dd className="font-mono">{address(keptSchool.slug)}</dd>
             <dt className="text-muted">Email</dt>
             <dd className="font-mono">{done.email ?? '—'}</dd>
             <dt className="text-muted">Password</dt>
@@ -1398,9 +1404,9 @@ function ResetAdmin({
             </dd>
           </dl>
         </DialogContent>
-      ) : school ? (
+      ) : keptSchool ? (
         <DialogContent
-          title={`New password for ${school.name}`}
+          title={`New password for ${keptSchool.name}`}
           description="For a Super Admin who forgot their password or never got the first one. Their old password stops working, they are signed out everywhere, and the school's audit log shows that EakPustak did it."
           footer={
             <>
@@ -1425,7 +1431,7 @@ function ResetAdmin({
             onSubmit={(e) => {
               e.preventDefault();
               reset.mutate({
-                id: school.id,
+                id: keptSchool.id,
                 userId: chosen,
                 password,
                 ...(code ? { code } : {}),

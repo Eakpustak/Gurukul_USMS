@@ -42,6 +42,7 @@ export default defineClientModule({
   childCards: {
     'library-books.child': {
       order: 36,
+      fold: { label: 'Library books', icon: 'library-big' },
       permission: P.childRead,
       component: () => import('./ChildBooksCard'),
     },

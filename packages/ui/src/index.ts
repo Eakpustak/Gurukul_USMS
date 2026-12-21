@@ -33,3 +33,4 @@ export { PageHeader } from './components/PageHeader.js';
 export { Segmented, tabKeys, type SegmentedOption } from './components/Segmented.js';
 export { TableScroll } from './components/TableScroll.js';
 export { useShowMore } from './components/ShowMore.js';
+export { useKept } from './lib/kept.js';

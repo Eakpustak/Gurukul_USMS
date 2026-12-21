@@ -96,7 +96,7 @@ A student is charged the copy's price on their fees, as **Library book lost** or
 
 ## What parents see
 
-Parents see a **Library books** card for each child in the parent app: the books out, the date to return each by, and how many days late a book is with the fine so far. Books returned in the last two months are listed with any fine.
+Parents see **Library books** for each child in the parent app, a line at the bottom of the home screen that opens the card: the books out, the date to return each by, and how many days late a book is with the fine so far. Books returned in the last two months are listed with any fine.
 
 ![A child's library books in the parent app](../images/parent-library-books.png)
 

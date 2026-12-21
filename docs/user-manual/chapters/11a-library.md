@@ -27,6 +27,6 @@ Use the search box and the class, subject, kind and status filters to find mater
 
 ## In the parent app
 
-The **Study material** card on the parent's home screen lists the material for their child's class and section and for the whole school, newest first. Tap one to open it, or the download button to keep a copy.
+**Study material** at the bottom of the parent's home screen opens a page that lists the material for their child's class and section and for the whole school, newest first. Tap one to open it, or the download button to keep a copy.
 
 Teachers can also link study material to a homework (see _Notices, events, homework and the class diary_). Parents then open it from that homework.
