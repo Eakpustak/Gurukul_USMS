@@ -179,6 +179,10 @@ describe('health — sick-room visits (slice 3)', () => {
     });
     // 23:59 IST is in the future except in the last minute of the day.
     if (new Date() < new Date(`${TODAY}T23:58:00+05:30`)) expect(later.statusCode).toBe(400);
+    // In the day's last minute 23:59 is no longer later, so the visit is kept: take it away again,
+    // or the child's visit count below is one too many (failed the main deploy run at 23:59 IST).
+    if (later.statusCode === 201)
+      await t.db.healthVisit.delete({ where: { id: later.json<{ id: string }>().id } });
     await ok(
       api('POST', '/health/visits', nurse, {
         studentId: '00000000-0000-7000-8000-000000000000',
