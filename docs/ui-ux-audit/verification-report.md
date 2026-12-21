@@ -157,6 +157,17 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - Reduced motion: the existing global rule cuts every animation to 0.01 ms, which still ends it, so panels close at once.
 - ui tests 25 of 25 (one new: the dialog carries its movement), web 115 of 115, types and lint clean, the production build carries all six keyframes. Not watched in a browser, with reduced motion on, or on a phone.
 
+## Phone pass, portrait and landscape (M11, 2026-12-21)
+
+Headless Chrome over the demo school (`tools/ui-audit`), 111 routes as a role that may open them (`/demo` has no demo role, and the demo has no privacy request to open), at 320–430 px upright and at 640 × 360, 740 × 360 and 915 × 412 on its side (new `--landscape`).
+
+- Upright: no page slides sideways except the platform sign-in by 1 px at 320; nothing cut off. Tables wider than their box at 360: the result sheet and the income vs expense report (both scroll inside their box on purpose), and the staff attendance register, which is now cards: its note box was off the screen.
+- On its side: no page slides sideways, nothing cut off; between 640 and 915 px wide tables are tables again and scroll inside their box. The two bars took about a third of a 360 px tall screen: under 480 px of height the top bar now scrolls away and the bottom bar is one row (44 px).
+- Dialogs at 360: all open on the screen with their last button in view. "Add staff" was first measured below the screen, still sliding in (M10); measured again it sits at the top.
+- Long pages: Modules 18.1 → 13.9 screens ("Used by" folded behind one button), transport riders 13.7 → 9.2 (Show more). Still long: Modules, the parent home 6.3 and the fee counter 8.3 (ten receipt cards of about 300 px).
+- Small targets under 24 px left at 360: phone numbers and small links inside text on the parent home, the dashboard and a staff profile (inline, allowed).
+- Not done here: axe (no `axe.min.js` on this machine, so M12 has to bring one), a real phone, the Android app.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.

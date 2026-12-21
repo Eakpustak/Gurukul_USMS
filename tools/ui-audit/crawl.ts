@@ -1,10 +1,12 @@
 /**
  * pnpm exec tsx tools/ui-audit/crawl.ts <state-dir> [--only=/path,/path] [--workers=2] [--again]
+ *   [--landscape]
  *
  * Opens every route of the app started by serve.ts, as a role that may see it, in headless Chrome:
  * measures it at eleven widths, saves pictures at 360, 768 and 1280, opens its dialogs at 360 and
  * runs axe (path in AXE_PATH) in light and dark. One JSON per route in <state-dir>/pages.
- * Routes already done are skipped, so a stopped run carries on.
+ * Routes already done are skipped, so a stopped run carries on. `--landscape` measures phones turned
+ * sideways instead (M11), with no axe or dialogs, into <state-dir>/landscape.
  */
 import { spawn } from 'node:child_process';
 import {
@@ -22,6 +24,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const state = resolve(process.argv[2]!);
 const opt = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const again = process.argv.includes('--again');
+const landscape = process.argv.includes('--landscape');
+/** Phones on their side: small, medium and large. */
+const LANDSCAPE: Array<[number, number]> = [
+  [640, 360],
+  [740, 360],
+  [915, 412],
+];
+const PAGES = landscape ? 'landscape' : 'pages';
 // The same UI_AUDIT_RUN as serve.ts.
 const run = Number(process.env.UI_AUDIT_RUN ?? 1);
 const WEB = `http://localhost:${5317 + run * 10}`;
@@ -31,7 +41,7 @@ const WIDTHS = [320, 360, 375, 390, 412, 430, 600, 768, 1024, 1280, 1440];
 const axe = process.env.AXE_PATH ? readFileSync(process.env.AXE_PATH, 'utf8') : '';
 const { DEMO_USERS, DEMO_PASSWORD } = await import('../manual/demo-school.js');
 const demo = JSON.parse(readFileSync(join(state, 'demo.json'), 'utf8'));
-for (const d of ['pages', 'shots']) mkdirSync(join(state, d), { recursive: true });
+for (const d of [PAGES, 'shots']) mkdirSync(join(state, d), { recursive: true });
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // ---------- Routes, from the real module files ----------
@@ -289,14 +299,15 @@ async function worker(queue: Array<Route & { as: Role | null; roles: Role[] }>) 
       throw new Error(r.exceptionDetails.exception?.description ?? 'page error');
     return r?.result?.value;
   };
-  const size = async (w: number) => {
+  const size = async (w: number, h?: number) => {
     await send('Emulation.setDeviceMetricsOverride', {
       width: w,
-      height: w < 700 ? 800 : 900,
+      height: h ?? (w < 700 ? 800 : 900),
       deviceScaleFactor: 1,
-      mobile: w < 700,
+      // A phone on its side is still a phone.
+      mobile: h ? true : w < 700,
     });
-    await send('Emulation.setTouchEmulationEnabled', { enabled: w < 1024 });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: Boolean(h) || w < 1024 });
     await sleep(180);
   };
   const shot = async (n: string) => {
@@ -306,7 +317,7 @@ async function worker(queue: Array<Route & { as: Role | null; roles: Role[] }>) 
   let signedIn: Role | null | undefined;
   for (let r = queue.shift(); r; r = queue.shift()) {
     const slug = r.path === '/' ? `home-${r.as}` : r.path.slice(1).replace(/[^\w-]+/g, '_');
-    const file = join(state, 'pages', `${slug}.json`);
+    const file = join(state, PAGES, `${slug}.json`);
     if (existsSync(file) && !again) continue;
     const out: Record<string, unknown> = { ...r, slug };
     const t0 = Date.now();
@@ -340,72 +351,83 @@ async function worker(queue: Array<Route & { as: Role | null; roles: Role[] }>) 
         `(document.querySelector('main') || document.body).innerText.slice(0, 160)`,
       );
       const sizes: Record<string, unknown> = {};
-      for (const w of WIDTHS) {
-        await size(w);
-        sizes[w] = await ev(MEASURE);
-        if ([360, 768, 1280].includes(w)) await shot(`${slug}-${w}`);
-      }
-      out.sizes = sizes;
-      if (axe) {
-        await ev(axe + ';1');
-        const tags = `{ runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }`;
-        await size(1280);
-        out.axe = await ev(AXE(tags));
-        // Through the app's own switch, so a school's light shade is taken off as well.
-        const theme = (to: string) =>
-          ev(
-            `(() => { const b = document.querySelector('button[aria-label="Switch to ${to} theme"]'); b?.click(); return !!b; })()`,
-          );
-        if (await theme('dark')) {
-          await sleep(1500);
-          // The picture first: it makes the browser finish the colour change before axe reads it.
-          await shot(`${slug}-dark`);
-          out.axeDark = await ev(AXE(`{ runOnly: { type: 'rule', values: ['color-contrast'] } }`));
-          await theme('light');
+      if (landscape) {
+        for (const [w, h] of LANDSCAPE) {
+          await size(w, h);
+          sizes[`${w}x${h}`] = await ev(MEASURE);
+          if (w === 740) await shot(`${slug}-land`);
         }
+        out.sizes = sizes;
+      } else {
+        for (const w of WIDTHS) {
+          await size(w);
+          sizes[w] = await ev(MEASURE);
+          if ([360, 768, 1280].includes(w)) await shot(`${slug}-${w}`);
+        }
+        out.sizes = sizes;
+        if (axe) {
+          await ev(axe + ';1');
+          const tags = `{ runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'] }`;
+          await size(1280);
+          out.axe = await ev(AXE(tags));
+          // Through the app's own switch, so a school's light shade is taken off as well.
+          const theme = (to: string) =>
+            ev(
+              `(() => { const b = document.querySelector('button[aria-label="Switch to ${to} theme"]'); b?.click(); return !!b; })()`,
+            );
+          if (await theme('dark')) {
+            await sleep(1500);
+            // The picture first: it makes the browser finish the colour change before axe reads it.
+            await shot(`${slug}-dark`);
+            out.axeDark = await ev(
+              AXE(`{ runOnly: { type: 'rule', values: ['color-contrast'] } }`),
+            );
+            await theme('light');
+          }
+          await size(360);
+          await send('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); // the same wait, back to light
+          out.axePhone = await ev(AXE(tags));
+        }
+        // Dialogs at 360: buttons that open a form, never ones that act at once.
         await size(360);
-        await send('Page.captureScreenshot', { format: 'jpeg', quality: 1 }); // the same wait, back to light
-        out.axePhone = await ev(AXE(tags));
+        const openers = (await ev(
+          `[...document.querySelectorAll('main button')].map((b, i) => [i, (b.getAttribute('aria-label') || b.innerText).trim()]).filter(([, t]) => /^(Add|New|Edit|Change|Set|Ask|Check in|Mark as|Record|Request|Upload|Loan rules|Quick|Log|Room|Block|Stops|Remarks|Co-schol)/i.test(t)).slice(0, 3)`,
+        )) as Array<[number, string]>;
+        const dialogs = [];
+        for (const [i, label] of openers) {
+          await ev(
+            `(() => { const b = document.querySelectorAll('main button')[${i}]; b?.focus(); b?.click(); })()`,
+          );
+          await sleep(450);
+          const d = await ev(
+            `(() => { const d = [...document.querySelectorAll('[role=dialog]')].at(-1); if (!d) return null; const r = d.getBoundingClientRect(); const c = [...d.querySelectorAll('button, input, select, textarea')]; return { title: d.querySelector('h2')?.innerText, left: Math.round(r.left), right: Math.round(innerWidth - r.right), top: Math.round(r.top), bottom: Math.round(innerHeight - r.bottom), over: Math.max(0, d.scrollWidth - d.clientWidth), focusInside: d.contains(document.activeElement), tall: d.scrollHeight > d.clientHeight + 1, endInView: (() => { const b = [...d.querySelectorAll('button')].at(-1)?.getBoundingClientRect(); return !!b && b.top >= 0 && b.bottom <= innerHeight; })(), small: c.filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < 40 && !e.matches('[type=checkbox],[type=radio]'); }).length }; })()`,
+          );
+          if (!d) continue;
+          await shot(`${slug}-dialog${dialogs.length + 1}`);
+          await send('Input.dispatchKeyEvent', {
+            type: 'keyDown',
+            key: 'Escape',
+            code: 'Escape',
+            windowsVirtualKeyCode: 27,
+          });
+          await send('Input.dispatchKeyEvent', {
+            type: 'keyUp',
+            key: 'Escape',
+            code: 'Escape',
+            windowsVirtualKeyCode: 27,
+          });
+          await sleep(300);
+          dialogs.push({
+            label,
+            ...d,
+            closes: !(await ev(`!!document.querySelector('[role=dialog]')`)),
+            focusBack: await ev(
+              `document.activeElement === document.querySelectorAll('main button')[${i}]`,
+            ),
+          });
+        }
+        out.dialogs = dialogs;
       }
-      // Dialogs at 360: buttons that open a form, never ones that act at once.
-      await size(360);
-      const openers = (await ev(
-        `[...document.querySelectorAll('main button')].map((b, i) => [i, (b.getAttribute('aria-label') || b.innerText).trim()]).filter(([, t]) => /^(Add|New|Edit|Change|Set|Ask|Check in|Mark as|Record|Request|Upload|Loan rules|Quick|Log|Room|Block|Stops|Remarks|Co-schol)/i.test(t)).slice(0, 3)`,
-      )) as Array<[number, string]>;
-      const dialogs = [];
-      for (const [i, label] of openers) {
-        await ev(
-          `(() => { const b = document.querySelectorAll('main button')[${i}]; b?.focus(); b?.click(); })()`,
-        );
-        await sleep(450);
-        const d = await ev(
-          `(() => { const d = [...document.querySelectorAll('[role=dialog]')].at(-1); if (!d) return null; const r = d.getBoundingClientRect(); const c = [...d.querySelectorAll('button, input, select, textarea')]; return { title: d.querySelector('h2')?.innerText, left: Math.round(r.left), right: Math.round(innerWidth - r.right), top: Math.round(r.top), bottom: Math.round(innerHeight - r.bottom), over: Math.max(0, d.scrollWidth - d.clientWidth), focusInside: d.contains(document.activeElement), tall: d.scrollHeight > d.clientHeight + 1, endInView: (() => { const b = [...d.querySelectorAll('button')].at(-1)?.getBoundingClientRect(); return !!b && b.top >= 0 && b.bottom <= innerHeight; })(), small: c.filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < 40 && !e.matches('[type=checkbox],[type=radio]'); }).length }; })()`,
-        );
-        if (!d) continue;
-        await shot(`${slug}-dialog${dialogs.length + 1}`);
-        await send('Input.dispatchKeyEvent', {
-          type: 'keyDown',
-          key: 'Escape',
-          code: 'Escape',
-          windowsVirtualKeyCode: 27,
-        });
-        await send('Input.dispatchKeyEvent', {
-          type: 'keyUp',
-          key: 'Escape',
-          code: 'Escape',
-          windowsVirtualKeyCode: 27,
-        });
-        await sleep(300);
-        dialogs.push({
-          label,
-          ...d,
-          closes: !(await ev(`!!document.querySelector('[role=dialog]')`)),
-          focusBack: await ev(
-            `document.activeElement === document.querySelectorAll('main button')[${i}]`,
-          ),
-        });
-      }
-      out.dialogs = dialogs;
       out.status = 'inspected';
     } catch (e) {
       out.status = 'BLOCKED';

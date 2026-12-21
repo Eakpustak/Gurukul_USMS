@@ -134,7 +134,7 @@ export function AppShell() {
         ) : null}
         <main
           id="main"
-          className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:py-8 print:m-0 print:max-w-none print:p-0"
+          className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-24 pt-6 short:pb-16 sm:px-6 lg:px-8 lg:py-8 print:m-0 print:max-w-none print:p-0"
         >
           {boot.isLoading ? (
             <PageSkeleton />

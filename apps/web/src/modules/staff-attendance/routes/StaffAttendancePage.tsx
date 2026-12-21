@@ -151,7 +151,8 @@ function Register({ day }: { day: StaffRegister }) {
         ) : null}
       </div>
       <TableScroll>
-        <table className="w-full text-sm">
+        {/* Cards on phones: the note box was off the edge of a 360 px screen. */}
+        <table className="table-cards w-full text-sm">
           <thead className="text-left text-muted">
             <tr className="border-b border-border">
               <th className="px-4 py-2 font-medium">Staff</th>
@@ -171,7 +172,7 @@ function Register({ day }: { day: StaffRegister }) {
                       {[r.staff.designation, r.staff.employeeCode].filter(Boolean).join(' · ')}
                     </div>
                   </td>
-                  <td className="px-4 py-2">
+                  <td data-label="Mark" className="px-4 py-2">
                     {onLeave ? (
                       <Badge tone="info">On leave · {r.leave!.type}</Badge>
                     ) : (
@@ -213,7 +214,7 @@ function Register({ day }: { day: StaffRegister }) {
                       </div>
                     )}
                   </td>
-                  <td className="px-4 py-2">
+                  <td data-label={onLeave ? undefined : 'Note'} className="px-4 py-2">
                     {!onLeave ? (
                       <Input
                         aria-label={`Note for ${r.staff.name}`}

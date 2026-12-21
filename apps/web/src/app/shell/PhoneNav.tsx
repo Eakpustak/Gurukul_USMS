@@ -18,7 +18,7 @@ interface Props {
 }
 
 const TAB =
-  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] text-muted transition-colors data-[status=active]:text-nav-active-text data-[state=open]:text-nav-active-text';
+  'flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[0.786rem] short:min-h-11 short:flex-row short:gap-2 text-muted transition-colors data-[status=active]:text-nav-active-text data-[state=open]:text-nav-active-text';
 
 /** Phones and tablets: the bar at the bottom, and everything else on a full screen behind More. */
 export function PhoneNav({ bar, core, groups, user }: Props) {

@@ -28,6 +28,7 @@ Statuses: NOT_INSPECTED, DISCOVERED, TRIAGED, APPROVED, IN_PROGRESS, BLOCKED, FI
 ```
 pnpm exec tsx tools/ui-audit/serve.ts <state-dir>                        # demo school on :5327, stays up
 AXE_PATH=<axe.min.js> pnpm exec tsx tools/ui-audit/crawl.ts <state-dir>  # another terminal
+pnpm exec tsx tools/ui-audit/crawl.ts <state-dir> --landscape            # phones on their side: 640×360, 740×360, 915×412
 ```
 
 It uses the manual's made-up school in its own `ui_audit` schema of the TEST database, never the development one. `axe-core` is not a project dependency: install it anywhere and point `AXE_PATH` at its `axe.min.js`.

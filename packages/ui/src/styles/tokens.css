@@ -185,6 +185,8 @@
 
 /* Fingers, not a mouse: DESIGN §10 asks for 44 px. */
 @custom-variant touch (@media (pointer: coarse));
+/* A phone on its side: under 480 px of height the bars give the page its room back (M11). */
+@custom-variant short (@media (height < 30rem));
 
 @theme inline {
   --color-bg: var(--bg);

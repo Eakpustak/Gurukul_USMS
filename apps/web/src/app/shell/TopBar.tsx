@@ -25,7 +25,7 @@ export function TopBar({ user, live, onPalette, onSignOut }: Props) {
         : 'Reconnecting — showing saved data';
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 print:hidden items-center gap-2 border-b border-border bg-glass px-3 backdrop-blur-md sm:gap-3 sm:px-6">
+    <header className="sticky top-0 z-30 flex h-14 short:static print:hidden items-center gap-2 border-b border-border bg-glass px-3 backdrop-blur-md sm:gap-3 sm:px-6">
       <Link
         to="/"
         aria-label={t('Home')}

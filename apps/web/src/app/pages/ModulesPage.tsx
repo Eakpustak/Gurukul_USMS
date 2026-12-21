@@ -296,6 +296,8 @@ function ModuleCard({
 }) {
   const Icon = iconFor(m.icon);
   const [flagsOpen, setFlagsOpen] = useState(false);
+  // Folded: a core module is used by a dozen others, which made its card several phone screens.
+  const [usersOpen, setUsersOpen] = useState(false);
   const lit = m.enabled && !m.locked;
   const switchId = `mod-${m.key}`;
 
@@ -347,11 +349,26 @@ function ModuleCard({
               Needs {nameOf(d)}
             </Badge>
           ))}
-          {m.dependents.map((d) => (
-            <Badge key={d} tone="info">
-              Used by {nameOf(d)}
-            </Badge>
-          ))}
+          {m.dependents.length ? (
+            <button
+              type="button"
+              onClick={() => setUsersOpen((v) => !v)}
+              aria-expanded={usersOpen}
+              className="inline-flex min-h-6 items-center gap-1 rounded-full px-1 text-muted hover:text-text touch:min-h-11"
+            >
+              Used by {plural(m.dependents.length, 'module')}
+              <ChevronDown
+                className={cn('size-3.5 transition-transform', usersOpen && 'rotate-180')}
+              />
+            </button>
+          ) : null}
+          {usersOpen
+            ? m.dependents.map((d) => (
+                <Badge key={d} tone="info">
+                  Used by {nameOf(d)}
+                </Badge>
+              ))
+            : null}
         </div>
       ) : null}
 
@@ -361,7 +378,7 @@ function ModuleCard({
             type="button"
             onClick={() => setFlagsOpen((v) => !v)}
             aria-expanded={flagsOpen}
-            className="flex w-full items-center justify-between text-sm text-muted hover:text-text"
+            className="flex min-h-6 w-full items-center justify-between text-sm text-muted hover:text-text touch:min-h-11"
           >
             {plural(m.flags.length, 'feature')} inside
             <ChevronDown className={cn('size-4 transition-transform', flagsOpen && 'rotate-180')} />

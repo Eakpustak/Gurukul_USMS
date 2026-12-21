@@ -20,6 +20,7 @@ import {
   Segmented,
   TableScroll,
   PageHeader,
+  useShowMore,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -60,6 +61,8 @@ export default function RidersPage() {
   const [ending, setEnding] = useState<TransportRider | null>(null);
   const today = todayIst();
   const routes = d?.routes.filter((r) => r.active || r.riders > 0) ?? [];
+  // A part at a time: a school's riders were 14 phone screens at once.
+  const { rows: shown, more } = useShowMore(d?.data ?? []);
 
   return (
     <div className="flex flex-col gap-6">
@@ -175,7 +178,7 @@ export default function RidersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {d.data.map((r) => {
+                {shown.map((r) => {
                   const open = r.endsOn === null || r.endsOn >= today;
                   return (
                     <tr key={r.id} className="hover:bg-surface-2/50">
@@ -229,6 +232,7 @@ export default function RidersPage() {
             </table>
           </TableScroll>
         )}
+        {d && d.data.length ? more : null}
       </Card>
 
       {d?.year ? (

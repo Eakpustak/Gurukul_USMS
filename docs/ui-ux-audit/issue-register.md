@@ -331,7 +331,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Paging or "Show more"; section list in Settings
 - Done when: Under about 4 screens at first
 - Depends on: UX-004, UX-010
-- Verification: 2026-12-20, browser at 360 px: fee counter 3.9 screens (from 8), Year end 3 (from 6), with Show more. 2026-12-21: the message page shows deliveries a part at a time and Settings is three tabs (not measured in a browser). Modules and family are still open
+- Verification: 2026-12-20, browser at 360 px: fee counter 3.9 screens (from 8), Year end 3 (from 6), with Show more. 2026-12-21: the message page shows deliveries a part at a time and Settings is three tabs (not measured in a browser). 2026-12-21, crawl at 360 × 800: Modules 13.9 screens (from 18.1) with "Used by" folded, transport riders 9.2 (from 13.7) with Show more. Still long: Modules, the parent home (6.3) and the fee counter (8.3: its ten receipt cards are about 300 px each on a phone)
 
 ## UX-021
 
