@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import {
   ChevronRight,
   FileLock2,
+  FileText,
   KeyRound,
   LogOut,
   ShieldCheck,
@@ -99,6 +100,9 @@ export function ProfilePage() {
           )}
           <Link to="/privacy-policy" className={ROW}>
             <Row icon={FileLock2}>{t('Privacy policy')}</Row>
+          </Link>
+          <Link to="/terms" className={ROW}>
+            <Row icon={FileText}>{t('Terms of service')}</Row>
           </Link>
         </div>
       </Section>

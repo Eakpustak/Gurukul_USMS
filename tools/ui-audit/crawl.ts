@@ -50,6 +50,7 @@ const routes: Route[] = [
   { module: 'core', path: '/login', title: 'Sign in', perm: '', public: true },
   { module: 'core', path: '/delete-account', title: 'Delete account', perm: '', public: true },
   { module: 'core', path: '/privacy-policy', title: 'Privacy policy', perm: '', public: true },
+  { module: 'core', path: '/terms', title: 'Terms of service', perm: '', public: true },
   { module: 'platform', path: '/platform', title: 'Platform console', perm: '', public: true },
   { module: 'core', path: '/', title: 'Dashboard', perm: '' },
   { module: 'core', path: '/modules', title: 'Modules', perm: 'system:module:read' },

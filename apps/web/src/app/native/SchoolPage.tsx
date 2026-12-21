@@ -133,20 +133,8 @@ export function SchoolPage({ onChosen }: { onChosen: (s: MobileSchool) => Promis
         ) : null}
       </main>
       <p className="text-center text-xs text-muted">
-        © EakPustak ·{' '}
-        <a
-          href={publicUrl('/privacy-policy')}
-          onClick={(e) => {
-            // No web pages before a school is chosen: the phone's browser shows it.
-            const open = phoneBrowser();
-            if (!open) return;
-            e.preventDefault();
-            void open(publicUrl('/privacy-policy'));
-          }}
-          className="underline underline-offset-2"
-        >
-          Privacy policy
-        </a>
+        © EakPustak · <OutLink path="/privacy-policy">Privacy policy</OutLink> ·{' '}
+        <OutLink path="/terms">Terms</OutLink>
       </p>
     </div>
   );
@@ -188,5 +176,23 @@ function Confirm({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** No web pages before a school is chosen: the phone's browser shows ours. */
+function OutLink({ path, children }: { path: string; children: string }) {
+  return (
+    <a
+      href={publicUrl(path)}
+      onClick={(e) => {
+        const open = phoneBrowser();
+        if (!open) return;
+        e.preventDefault();
+        void open(publicUrl(path));
+      }}
+      className="underline underline-offset-2"
+    >
+      {children}
+    </a>
   );
 }

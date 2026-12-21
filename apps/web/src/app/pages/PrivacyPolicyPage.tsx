@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
 import { PublicPage } from '../../lib/PublicPage';
+import { Contact, LEGAL_CONTACT, List, Part } from './legal';
 
 /** Shown at the top; change it with every change of substance. */
-export const POLICY_UPDATED = '21 December 2026';
+export const POLICY_UPDATED = '22 December 2026';
 /** Where questions and complaints about personal data go, besides the school office. */
-export const PRIVACY_CONTACT = 'privacy@eakpustak.com';
+export const PRIVACY_CONTACT = LEGAL_CONTACT;
 
 /**
  * The privacy policy of the app and the website (Google Play asks for one at a public address,
@@ -158,36 +158,14 @@ export function PrivacyPolicyPage() {
       <Part title="Questions and complaints">
         <p>
           Ask your school office first: it answers for your child’s record. You can also write to
-          EakPustak at{' '}
-          <a
-            href={`mailto:${PRIVACY_CONTACT}`}
-            className="text-brand-text underline underline-offset-2"
-          >
-            {PRIVACY_CONTACT}
-          </a>
+          EakPustak at <Contact />. How Gurukul may be used is in our{' '}
+          <Link to="/terms" className="text-brand-text underline underline-offset-2">
+            terms of service
+          </Link>
           .
         </p>
       </Part>
     </PublicPage>
-  );
-}
-
-function Part({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 text-[0.964rem] leading-relaxed">
-      <h2 className="text-lg font-semibold tracking-[-0.01em]">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function List({ items }: { items: string[] }) {
-  return (
-    <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted">
-      {items.map((i) => (
-        <li key={i}>{i}</li>
-      ))}
-    </ul>
   );
 }
 

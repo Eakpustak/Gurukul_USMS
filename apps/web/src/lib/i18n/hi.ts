@@ -383,6 +383,7 @@ const hi: Record<string, string> = {
   'Turn on': 'चालू करें',
   'Delete account': 'खाता हटाएँ',
   'Privacy policy': 'गोपनीयता नीति',
+  'Terms of service': 'सेवा की शर्तें',
   'Delete your account': 'अपना खाता हटाएँ',
   'Delete your account?': 'अपना खाता हटाएँ?',
   'Delete my account': 'मेरा खाता हटाएँ',

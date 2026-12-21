@@ -383,6 +383,7 @@ const odia: Record<string, string> = {
   'Turn on': 'ଚାଲୁ କରନ୍ତୁ',
   'Delete account': 'ଖାତା ହଟାନ୍ତୁ',
   'Privacy policy': 'ଗୋପନୀୟତା ନୀତି',
+  'Terms of service': 'ସେବା ସର୍ତ୍ତାବଳୀ',
   'Delete your account': 'ନିଜ ଖାତା ହଟାନ୍ତୁ',
   'Delete your account?': 'ନିଜ ଖାତା ହଟାଇବେ?',
   'Delete my account': 'ମୋ ଖାତା ହଟାନ୍ତୁ',

@@ -51,6 +51,13 @@ const privacyPolicyRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/PrivacyPolicyPage'), 'PrivacyPolicyPage'),
 });
 
+// Public too: the terms of service, beside the privacy policy.
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: lazyRouteComponent(() => import('./pages/TermsPage'), 'TermsPage'),
+});
+
 // Platform console (ADR-025): its own sign-in and session, outside the school app and its shell.
 const platformRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -148,6 +155,7 @@ const routeTree = rootRoute.addChildren([
   platformRoute,
   deleteAccountRoute,
   privacyPolicyRoute,
+  termsRoute,
   ...publicModuleRoutes,
   appRoute.addChildren([
     dashboardRoute,
