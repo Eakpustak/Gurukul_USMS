@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Copy, Download, LogOut, ShieldCheck } from 'lucide-react';
-import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
 import type { TwoStepView } from '@usms/shared';
 import { Badge, Button, Card, Field, Input, Logo, Skeleton, toast } from '@usms/ui';
@@ -105,7 +104,11 @@ export function TwoStepSetup({ onDone }: { onDone: () => void }) {
   });
   const uri = setup.data?.uri;
   useEffect(() => {
-    if (uri) void QRCode.toDataURL(uri, { margin: 1, width: 200 }).then(setQr);
+    // Loaded when a code is drawn: the QR maker was 21 kB of every first page (UX-022).
+    if (uri)
+      void import('qrcode')
+        .then(({ default: QRCode }) => QRCode.toDataURL(uri, { margin: 1, width: 200 }))
+        .then(setQr);
   }, [uri]);
 
   if (enable.data)

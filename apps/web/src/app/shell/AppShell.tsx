@@ -1,5 +1,5 @@
 import { Outlet } from '@tanstack/react-router';
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { cn, Dialog, DialogContent, ErrorState, Kbd, useTheme } from '@usms/ui';
 import { TWO_STEP_SKIP, useAuth } from '../../lib/auth';
 import { useLeaveWhenSignedOut } from './leave';
@@ -15,11 +15,15 @@ import { BillingBanner } from './BillingBanner';
 import { PhoneNav } from './PhoneNav';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
-import { CommandPalette } from './CommandPalette';
 import { useShortcuts } from './useShortcuts';
 import { PageSkeleton } from './ModuleGate';
 import { TwoStepScreen } from './TwoStepSetup';
 import { SetPasswordScreen } from './SetPasswordScreen';
+
+/** cmdk and the palette are not needed until someone searches (UX-022). */
+const CommandPalette = lazy(() =>
+  import('./CommandPalette').then((m) => ({ default: m.CommandPalette })),
+);
 
 const COLLAPSE_KEY = 'usms.sidebar.collapsed';
 
@@ -44,6 +48,11 @@ export function AppShell() {
   }, [lightShade, setLight]);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1');
   const [palette, setPalette] = useState(false);
+  // Fetched the first time it opens, then kept so it can close with its movement.
+  const [paletteUsed, setPaletteUsed] = useState(false);
+  useEffect(() => {
+    if (palette) setPaletteUsed(true);
+  }, [palette]);
   const [help, setHelp] = useState(false);
 
   useEffect(() => localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0'), [collapsed]);
@@ -160,13 +169,17 @@ export function AppShell() {
         <PhoneNav key={`${lang}-bar`} bar={bar} core={core} groups={groups} user={shownUser} />
       ) : null}
 
-      <CommandPalette
-        open={palette}
-        onOpenChange={setPalette}
-        pages={pages}
-        commands={commands}
-        onSignOut={() => void signOut()}
-      />
+      {paletteUsed ? (
+        <Suspense fallback={null}>
+          <CommandPalette
+            open={palette}
+            onOpenChange={setPalette}
+            pages={pages}
+            commands={commands}
+            onSignOut={() => void signOut()}
+          />
+        </Suspense>
+      ) : null}
 
       <Dialog open={help} onOpenChange={setHelp}>
         <DialogContent

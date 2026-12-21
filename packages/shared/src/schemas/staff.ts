@@ -1,13 +1,7 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
 import { GENDERS, IndianMobileSchema, opt, personName, todayIst } from './students.js';
-
-export const STAFF_PERMISSIONS = {
-  staffRead: 'staff:staff:read',
-  staffManage: 'staff:staff:manage',
-  /** Create/disable logins and choose their roles — sensitive. */
-  accessManage: 'staff:access:manage',
-} as const;
+export { STAFF_PERMISSIONS } from '../permission-keys/staff.js';
 
 /** Suggestions only; designation is free text. */
 export const DESIGNATIONS = [

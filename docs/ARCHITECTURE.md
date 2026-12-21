@@ -98,7 +98,7 @@ Gurukul_USMS-main/
 │     ├─ public/                   # PWA manifest, icons
 │     └─ Dockerfile
 ├─ packages/
-│  ├─ shared/                      # Zod schemas, DTO types, enums, permission constants
+│  ├─ shared/                      # Zod schemas, DTO types, enums; permission keys in permission-keys/ (no Zod, so the web shell can read them)
 │  ├─ module-kit/                  # defineModule(), types, test helpers
 │  ├─ ui/                          # design system (tokens, components)
 │  ├─ api-client/                  # generated typed client (from OpenAPI)

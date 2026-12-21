@@ -1,9 +1,5 @@
 import { z } from 'zod';
-
-/** Reports (Phase 8, docs/modules/reports.md; rules decided 2026-12-18 in §13). */
-export const REPORTS_PERMISSIONS = {
-  finance: 'reports:finance:read',
-} as const;
+export { REPORTS_PERMISSIONS } from '../permission-keys/reports.js';
 
 export const REPORT_KINDS = ['income-expense'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];

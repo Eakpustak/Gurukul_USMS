@@ -6,6 +6,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
+- **The first page loads less** (UX-022): 310 → 258 kB compressed. Permission keys no longer pull every form's rules into the first page, and the QR maker and ⌘K search load when they are used.
 - **Phones on their side keep the page** (M11): the top bar scrolls away and the bottom bar is one slim row. The staff attendance register is cards on a phone, so the note box is no longer off the screen. Transport riders come a part at a time, and each module card folds its "Used by" list behind one button.
 - **Dialogs and menus move the same way** (UX-016): they come in quickly and leave a little quicker, instead of vanishing. On phones a dialog slides up from the bottom and back down, and the More menu slides up from the bottom bar. Nothing moves for people who asked their device for less motion.
 - **Notifications open what they are about** (#66): tapping one opens the right page and tab; a parent's opens the home screen on that child at the right card (Health after a sick-room visit, Homework, Diary, Fees and so on). On a phone the bell opens a full **Notifications** page with each message in full; a wide screen keeps the short list with **See all notifications**.

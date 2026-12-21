@@ -1,15 +1,7 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
 import { todayIst } from './students.js';
-
-export const COMMUNICATION_PERMISSIONS = {
-  /** See notices addressed to you. */
-  noticeRead: 'communication:notice:read',
-  /** Write, publish and archive notices; see read receipts. */
-  noticeManage: 'communication:notice:manage',
-  /** Send SMS / email messages to parents; keep SMS templates; see the delivery log. */
-  messageSend: 'communication:message:send',
-} as const;
+export { COMMUNICATION_PERMISSIONS } from '../permission-keys/communication.js';
 
 export const COMMUNICATION_FLAGS = {
   /** Messages to parents by SMS / email over the channels the school has set up. */

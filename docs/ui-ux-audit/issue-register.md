@@ -27,7 +27,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | IN_PROGRESS |
 | [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
-| [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
+| [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | IN_PROGRESS |
 | [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | IN_PROGRESS |
 | [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
@@ -350,7 +350,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-022
 
-**First load is over our own limit** · P2 · All · TRIAGED
+**First load is over our own limit** · P2 · All · IN_PROGRESS
 
 - Routes: All
 - Now: 308 kB compressed before the first page; DESIGN.md allows 180 kB.
@@ -361,7 +361,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Change: Find what is in the main file, then split it
 - Done when: Measured again after each milestone
 - Depends on: none
-- Verification: not started
+- Verification: 2026-12-21, production build, gzip of every file `index.html` loads: 310 → 257.5 kB (JS 241, CSS 17). Permission keys moved out of the schema files into `permission-keys/` (every schema file rode along because `permissions.ts` reads all keys: −40 kB), the QR maker and the command palette load when used (−13 kB). Still over 180: React DOM is about 60 kB of it, and Zod (25 kB) stays because sign-in, the password form and school colours check with it. Marking Zod's builders pure in the bundler was tried and made it larger. Reaching 180 needs a decision: a new limit, or forms that check without Zod on the first page
 
 ## UX-023
 

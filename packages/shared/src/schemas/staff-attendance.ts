@@ -1,11 +1,6 @@
 import { z } from 'zod';
 import { MonthSchema } from './attendance.js';
-
-/** Staff attendance (Phase 8, docs/modules/staff-attendance.md; rules decided 2026-12-18 in §13). */
-export const STAFF_ATTENDANCE_PERMISSIONS = {
-  read: 'staff-attendance:register:read',
-  mark: 'staff-attendance:register:mark',
-} as const;
+export { STAFF_ATTENDANCE_PERMISSIONS } from '../permission-keys/staff-attendance.js';
 
 export const STAFF_MARKS = ['present', 'absent', 'half_day', 'late'] as const;
 export type StaffMark = (typeof STAFF_MARKS)[number];

@@ -1,12 +1,5 @@
 import { z } from 'zod';
-
-/** Service book (Phase 8, docs/modules/service-book.md; rules decided 2026-12-18 in §13). */
-export const SERVICE_BOOK_PERMISSIONS = {
-  read: 'service-book:book:read',
-  write: 'service-book:entry:write',
-  disciplinary: 'service-book:disciplinary:write',
-  own: 'service-book:book:own',
-} as const;
+export { SERVICE_BOOK_PERMISSIONS } from '../permission-keys/service-book.js';
 
 /** Entries written by hand; joining, leaving and increments come from staff and payroll. */
 export const SERVICE_ENTRY_KINDS = [
