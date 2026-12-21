@@ -22,6 +22,9 @@ export default function ChildDiaryCard({ studentId, firstName, embedded }: Child
   if (!q.data) return <Skeleton className="h-40" aria-busy />;
   const { today, data, notes } = q.data;
   const days = all ? data : data.slice(0, 1);
+  // The newest note only, like the newest day: the rest wait behind the same button (UX-020).
+  const shownNotes = all ? notes : notes.slice(0, 1);
+  const more = data.length > 1 || notes.length > 1;
 
   const Shell = embedded ? 'div' : Card;
   return (
@@ -38,7 +41,7 @@ export default function ChildDiaryCard({ studentId, firstName, embedded }: Child
         >
           <h3 className="text-sm font-medium">{t('Notes about {name}', { name: firstName })}</h3>
           <ul className="flex flex-col gap-2">
-            {notes.map((n) => (
+            {shownNotes.map((n) => (
               <li key={n.id} className="flex flex-col gap-0.5">
                 <span className="text-xs text-muted">
                   {[dayLabel(n.date, today), n.subjectName].filter(Boolean).join(' · ')}
@@ -122,13 +125,18 @@ export default function ChildDiaryCard({ studentId, firstName, embedded }: Child
           {t('No diary for {name}’s class this week yet.', { name: firstName })}
         </p>
       )}
-      {data.length > 1 ? (
+      {more ? (
         <button
           type="button"
-          className="self-start text-[0.929rem] text-brand-text hover:underline"
+          aria-expanded={all}
+          className="inline-flex min-h-11 items-center self-start text-[0.929rem] text-brand-text hover:underline"
           onClick={() => setAll((x) => !x)}
         >
-          {all ? t('Show only the latest') : t('Show the last {n} days', { n: data.length })}
+          {all
+            ? t('Show only the latest')
+            : data.length > 1
+              ? t('Show the last {n} days', { n: data.length })
+              : t('Show all {n} notes', { n: notes.length })}
         </button>
       ) : null}
     </Shell>

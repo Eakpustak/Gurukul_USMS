@@ -2,7 +2,7 @@
 
 26 issues by root cause: 10 P1, 10 P2, 6 P3, no P0. One cause = one issue, however many pages show it. After steps M6a to M8b and the first two groups of M9: 21 verified, 1 in progress, 4 triaged.
 
-Every issue has been seen in the running app, except UX-016 and UX-018 (read in code) and UX-017 (asked for in #66).
+Every issue has been seen in the running app, except UX-018 (read in code; UX-016 was read in code and watched in a browser on 2026-12-21) and UX-017 (asked for in #66).
 
 | ID                | Priority | Issue                                                                       | Where                           | GitHub                                                     | Status      |
 | ----------------- | -------- | --------------------------------------------------------------------------- | ------------------------------- | ---------------------------------------------------------- | ----------- |
@@ -21,15 +21,15 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 | [UX-013](#ux-013) | P2       | Some text is too faint                                                      | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-014](#ux-014) | P3       | Spoken name differs from the text shown                                     | All                             | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 | [UX-015](#ux-015) | P2       | Dialogs feel cramped on phones                                              | Phone                           | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
-| [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | IN_PROGRESS |
+| [UX-016](#ux-016) | P3       | Movement is uneven                                                          | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-017](#ux-017) | P2       | Sign-in and profile are not full screen on phones                           | Phone, Android                  | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
 | [UX-018](#ux-018) | P2       | Choosers and dates look different from page to page                         | All                             | [#70](https://github.com/Eakpustak/Gurukul_USMS/issues/70) | VERIFIED    |
 | [UX-019](#ux-019) | P2       | Certificate runs off the page on phones                                     | Phone                           | [#66](https://github.com/Eakpustak/Gurukul_USMS/issues/66) | VERIFIED    |
-| [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | IN_PROGRESS |
+| [UX-020](#ux-020) | P2       | Very long pages                                                             | Phone                           | [#67](https://github.com/Eakpustak/Gurukul_USMS/issues/67) | VERIFIED    |
 | [UX-021](#ux-021) | P3       | Role keys shown to people                                                   | All                             | [#68](https://github.com/Eakpustak/Gurukul_USMS/issues/68) | VERIFIED    |
 | [UX-022](#ux-022) | P2       | First load is over our own limit                                            | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-023](#ux-023) | P3       | A request without a student is sent                                         | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
-| [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | IN_PROGRESS |
+| [UX-024](#ux-024) | P3       | Small things                                                                | All                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | VERIFIED    |
 | [UX-025](#ux-025) | P3       | Broken-off requests are logged as errors                                    | API                             | [#71](https://github.com/Eakpustak/Gurukul_USMS/issues/71) | TRIAGED     |
 | [UX-026](#ux-026) | P2       | Some scrolling areas can't be reached by keyboard                           | Keyboard                        | [#69](https://github.com/Eakpustak/Gurukul_USMS/issues/69) | VERIFIED    |
 
@@ -260,7 +260,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-016
 
-**Movement is uneven** · P3 · All · IN_PROGRESS
+**Movement is uneven** · P3 · All · VERIFIED
 
 - Routes: Dialogs, drawer, menus
 - Now: Dialogs and the drawer appear with a rise and vanish at once; the drawer rises instead of sliding.
@@ -272,6 +272,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Done when: Works with reduced motion
 - Depends on: none
 - Verification: 2026-12-21, code: `motion-pop`, `motion-dialog`, `motion-sheet`, `motion-overlay` in `tokens.css` with closing animations; the reduced-motion rule makes them instant, so Radix still removes the panel. Built CSS checked; not yet watched in a browser or with reduced motion switched on
+- Verification: 2026-12-21, browser (production build, headless Chrome): the bell's list (sink 120 ms), the shortcut dialog (sink 140 ms), the phone's More menu and a phone dialog (sheet-out 180 ms) play their closing movement; with reduced motion each closes with no movement (every animation 0 ms). Dialogs whose content was drawn only while their subject was set (Modules, RTE end, five console dialogs, void payment) vanished at once: they now draw it from `useKept` in `packages/ui`, so it stays while the dialog leaves
 
 ## UX-017
 
@@ -320,7 +321,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-020
 
-**Very long pages** · P2 · Phone · IN_PROGRESS
+**Very long pages** · P2 · Phone · VERIFIED
 
 - Routes: `/notices/messages/$id` 18 screens, `/modules` 18, `/fees/collect` 8, `/fees/year-end` 6, `/settings` 6, `/family` 6
 - Now: Everything is listed at once.
@@ -332,6 +333,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Done when: Under about 4 screens at first
 - Depends on: UX-004, UX-010
 - Verification: 2026-12-20, browser at 360 px: fee counter 3.9 screens (from 8), Year end 3 (from 6), with Show more. 2026-12-21: the message page shows deliveries a part at a time and Settings is three tabs (not measured in a browser). 2026-12-21, crawl at 360 × 800: Modules 13.9 screens (from 18.1) with "Used by" folded, transport riders 9.2 (from 13.7) with Show more. Still long: Modules, the parent home (6.3) and the fee counter (8.3: its ten receipt cards are about 300 px each on a phone)
+- Verification: 2026-12-21, browser at 360 × 800 with the demo school: Modules 1.3 screens (from 13.9; groups start folded on phones with "n of m on", searching or a filter opens them), the fee counter 2.4 (8.3 in the crawl, 3.7 with today's seed; a short card per payment on phones, payer and amount on one line, 10 of 132 at first), the parent home 4.5 (from 6.3; Study material, Library books and Health are a line each opening their own page, Attendance folds its month calendar, the diary shows its latest note). The rest of the parent home is a full day's diary, fees and results; left as it is
 
 ## UX-021
 
@@ -381,7 +383,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 
 ## UX-024
 
-**Small things** · P3 · All · IN_PROGRESS
+**Small things** · P3 · All · VERIFIED
 
 - Routes: `/settings`, `/notices/messages/$id`, `/timetable/teachers`
 - Now: "Current" overlaps the year's dates on phones; an SMS shows `{#var#}` instead of words; the office sees "My timetable" though it teaches nothing.
@@ -393,6 +395,7 @@ Every issue has been seen in the running app, except UX-016 and UX-018 (read in 
 - Done when: Looked at again
 - Depends on: none
 - Verification: "My timetable" for people who teach nothing is fixed (2026-12-20); "Current" and `{#var#}` fixed 2026-12-21 (API test in `communication-messages.test.ts`; not looked at in a browser)
+- Verification: 2026-12-21, browser at 360 px: "Current" overlaps nothing in Settings → Academic years and the page doesn't scroll sideways; the sent "School closed" SMS reads "…closed on Monday for Guru Nanak Jayanti… - [School name]" (slots that differ per parent show as their label, each phone gets the words); "My timetable" fixed 2026-12-20
 
 ## UX-025
 

@@ -18,16 +18,17 @@ Gurukul is also being prepared as an Android app for parents and staff. The firs
 
 The home screen has a card for each part of school life:
 
-- **Attendance**: today's mark and the month's calendar.
+- **Attendance**: today's mark and the month's count; **Show the month** opens its calendar.
 - **School bus**: for a child who takes the school bus: their stop and route, pickup and drop times, the bus number and the attendant's phone (tap to call). A coming change of stop shows too.
 - **Leave**: ask for leave for a day or a few days, and see the teacher's answer.
 - **Notices**: the latest notices for them.
-- **Diary and Homework**: one card with two tabs. **Diary** shows notes about your child, then what each subject covered and the reminders for the latest day; **Show the last n days** opens the week. When the class teacher asks, tap **Seen** to confirm you've read it. **Homework** shows what's due, soonest first, and the last two weeks' homework; tap one to see its details and hand it in. On a phone, **Diary** and **Homework** in the bar at the bottom open each on a page of its own, for the same child; **Home** brings you back.
+- **Diary and Homework**: one card with two tabs. **Diary** shows the latest note about your child, then what each subject covered and the reminders for the latest day; **Show the last n days** opens the week and every note. When the class teacher asks, tap **Seen** to confirm you've read it. **Homework** shows what's due, soonest first, and the last two weeks' homework; tap one to see its details and hand it in. On a phone, **Diary** and **Homework** in the bar at the bottom open each on a page of its own, for the same child; **Home** brings you back.
 - **Coming up**: events, exams and holidays in the next 30 days. **Calendar** shows the exam's papers for your child's class.
-- **Study material**: notes, worksheets and links for the child's class (see _Study material_).
 - **Fees**: what to pay today, each installment, late fines and receipts. Parents can **pay online** when the school has set up online payments. In the Android app, the payment page opens in the phone's browser; closing it returns to the app, where the receipt appears.
 - **Results**: published results and the **report card** to download.
 - **Hall tickets**: to download before an exam.
+
+Things looked at now and then, not every day, are a line each at the bottom of the home screen: **Study material**, **Library books** and **Health**. Tap one to open it on a page of its own for the same child; **Home** brings you back.
 
 ![The parent's home screen on a phone](../images/parent-home.png)
 

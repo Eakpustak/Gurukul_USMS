@@ -29,7 +29,7 @@ Teachers see alerts only for the sections they teach or are class teacher of.
 
 ## Parents: seeing the record and suggesting changes
 
-When your school turns on **Parents see health records** (Modules → Health → `health.parent_view`), parents get a **Health** card for each child in the parent app. It shows everything on the record except the nurse's notes.
+When your school turns on **Parents see health records** (Modules → Health → `health.parent_view`), parents get **Health** for each child in the parent app, a line at the bottom of the home screen that opens the card. It shows everything on the record except the nurse's notes.
 
 If something is wrong or missing, the parent taps **Suggest a change**, corrects the details and can add a note for the nurse, for example _Allergy test at the clinic last week found sesame too_. Nothing changes on the record yet: the card shows **Waiting for the nurse**, and the parent who sent it can withdraw it. A child has one waiting suggestion at a time.
 

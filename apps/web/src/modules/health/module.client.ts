@@ -35,6 +35,7 @@ export default defineClientModule({
   childCards: {
     'health.child': {
       order: 60,
+      fold: { label: 'Health', icon: 'heart-pulse' },
       permission: HEALTH_PERMISSIONS.childRead,
       component: () => import('./ChildHealthCard'),
     },

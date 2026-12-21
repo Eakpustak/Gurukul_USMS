@@ -16,7 +16,9 @@ export default function FamilyCardPage() {
   const cards = useChildCards();
   const [child, pick] = useFamilyChild(q.data?.data ?? []);
   const card = cards.find(([key]) => key === id)?.[1];
-  const title = card ? t(card.quick?.label ?? card.tab?.label ?? 'My children') : t('My children');
+  const title = card
+    ? t(card.quick?.label ?? card.fold?.label ?? card.tab?.label ?? 'My children')
+    : t('My children');
 
   const back = (
     <Link

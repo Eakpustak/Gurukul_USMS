@@ -26,6 +26,7 @@ import {
   Segmented,
   TableScroll,
   PageHeader,
+  useKept,
 } from '@usms/ui';
 import { ApiError } from '../../../lib/api';
 import { formatDate } from '../../../lib/format';
@@ -536,6 +537,7 @@ function MarkRte({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 function EndRte({ student, onClose }: { student: RteStudent | null; onClose: () => void }) {
+  const keptStudent = useKept(student);
   const acts = useRteActions();
   const [endedOn, setEndedOn] = useState(todayIst());
   const [reason, setReason] = useState('');
@@ -547,9 +549,9 @@ function EndRte({ student, onClose }: { student: RteStudent | null; onClose: () 
   }, [student]);
   return (
     <Dialog open={!!student} onOpenChange={(o) => (o ? undefined : onClose())}>
-      {student ? (
+      {keptStudent ? (
         <DialogContent
-          title={`End RTE for ${student.name}?`}
+          title={`End RTE for ${keptStudent.name}?`}
           description="The record stays on the register as ended. An RTE concession already given stays; the principal cancels it under Fees → Concessions if the student must pay from now."
           footer={
             <>
@@ -562,10 +564,10 @@ function EndRte({ student, onClose }: { student: RteStudent | null; onClose: () 
                 onClick={() => {
                   if (reason.trim().length < 3) return setErrors({ reason: 'Give the reason' });
                   acts.end.mutate(
-                    { id: student.id, endedOn, reason },
+                    { id: keptStudent.id, endedOn, reason },
                     {
                       onSuccess: () => {
-                        toast.success(`RTE ended for ${student.name}`);
+                        toast.success(`RTE ended for ${keptStudent.name}`);
                         onClose();
                       },
                       onError: (err) => {
@@ -586,7 +588,7 @@ function EndRte({ student, onClose }: { student: RteStudent | null; onClose: () 
               {(p) => (
                 <DateInput
                   {...p}
-                  min={student.allottedOn}
+                  min={keptStudent.allottedOn}
                   max={todayIst()}
                   value={endedOn}
                   onChange={(iso) => setEndedOn(iso)}

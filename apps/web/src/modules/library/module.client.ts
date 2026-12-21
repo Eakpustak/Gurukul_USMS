@@ -23,6 +23,7 @@ export default defineClientModule({
   childCards: {
     'library.child': {
       order: 35,
+      fold: { label: 'Study material', icon: 'book-open' },
       permission: LIBRARY_PERMISSIONS.childRead,
       component: () => import('./ChildLibraryCard'),
     },

@@ -459,6 +459,46 @@ function PaymentList({ tab }: { tab: Tab }) {
   const l = q.data;
   if (!l) return null;
 
+  const actions = (p: FeePayment) => (
+    <>
+      {p.receiptNo ? (
+        <Button asChild size="sm" variant="ghost">
+          <Link to={RECEIPT} params={{ id: p.id } as never} target="_blank">
+            <Printer /> Receipt
+          </Link>
+        </Button>
+      ) : null}
+      {p.status === 'pending' && l.canCollect ? (
+        <>
+          <Button
+            size="sm"
+            variant="outline"
+            loading={clear.isPending && clear.variables === p.id}
+            onClick={() =>
+              clear.mutate(p.id, {
+                onSuccess: (r) =>
+                  toast.success(`Cleared: receipt ${r.receiptNo}`, {
+                    description: `${payer(r)}, ${formatPaise(r.amountPaise)}`,
+                  }),
+                onError: (err) => toast.error('Not cleared', { description: err.message }),
+              })
+            }
+          >
+            Cleared
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setBouncing(p)}>
+            Bounced
+          </Button>
+        </>
+      ) : null}
+      {p.status === 'paid' && l.canCancel ? (
+        <Button size="sm" variant="ghost" onClick={() => setCancelling(p)}>
+          Cancel receipt
+        </Button>
+      ) : null}
+    </>
+  );
+
   return (
     <>
       {tab === 'today' ? (
@@ -480,7 +520,44 @@ function PaymentList({ tab }: { tab: Tab }) {
         </Card>
       ) : (
         <Card className="overflow-hidden">
-          <TableScroll>
+          {/* Phones: a short card per payment, payer and amount on one line (UX-020). */}
+          <ul aria-label="Payments" className="flex flex-col sm:hidden">
+            {rows.map((p) => (
+              <li
+                key={p.id}
+                className="flex flex-col gap-1 border-b border-border/70 px-4 py-3 last:border-0"
+              >
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="min-w-0 truncate font-medium">{payer(p)}</span>
+                  <span className="shrink-0 font-medium tabular">{formatPaise(p.amountPaise)}</span>
+                </div>
+                <p className="text-xs text-muted">
+                  {[
+                    p.receiptNo,
+                    tab !== 'today' ? formatDate(p.receivedOn) : null,
+                    p.gateway
+                      ? `${PAYMENT_MODE_LABEL[p.mode]} · ${GATEWAY_LABEL[p.gateway]}`
+                      : PAYMENT_MODE_LABEL[p.mode],
+                    p.reference,
+                    p.student
+                      ? `${p.student.admissionNo}${p.student.classLabel ? ` · ${p.student.classLabel}` : ''}`
+                      : p.form?.forText,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+                {p.status !== 'paid' || p.refund ? (
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <Badge tone={STATUS_TONE[p.status]}>{PAYMENT_STATUS_LABEL[p.status]}</Badge>
+                    {p.cancelReason ? <span className="text-muted">“{p.cancelReason}”</span> : null}
+                    {p.refund ? <RefundLine payment={p} canRetry={l.canCancel} /> : null}
+                  </div>
+                ) : null}
+                <div className="-ml-2 flex flex-wrap gap-1">{actions(p)}</div>
+              </li>
+            ))}
+          </ul>
+          <TableScroll className="max-sm:hidden">
             <table className="table-cards w-full text-left text-sm">
               <caption className="sr-only">Payments</caption>
               <thead>
@@ -542,44 +619,7 @@ function PaymentList({ tab }: { tab: Tab }) {
                       ) : null}
                       {p.refund ? <RefundLine payment={p} canRetry={l.canCancel} /> : null}
                     </td>
-                    <td className="whitespace-nowrap px-2 text-right">
-                      {p.receiptNo ? (
-                        <Button asChild size="sm" variant="ghost">
-                          <Link to={RECEIPT} params={{ id: p.id } as never} target="_blank">
-                            <Printer /> Receipt
-                          </Link>
-                        </Button>
-                      ) : null}
-                      {p.status === 'pending' && l.canCollect ? (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            loading={clear.isPending && clear.variables === p.id}
-                            onClick={() =>
-                              clear.mutate(p.id, {
-                                onSuccess: (r) =>
-                                  toast.success(`Cleared: receipt ${r.receiptNo}`, {
-                                    description: `${payer(r)}, ${formatPaise(r.amountPaise)}`,
-                                  }),
-                                onError: (err) =>
-                                  toast.error('Not cleared', { description: err.message }),
-                              })
-                            }
-                          >
-                            Cleared
-                          </Button>
-                          <Button size="sm" variant="ghost" onClick={() => setBouncing(p)}>
-                            Bounced
-                          </Button>
-                        </>
-                      ) : null}
-                      {p.status === 'paid' && l.canCancel ? (
-                        <Button size="sm" variant="ghost" onClick={() => setCancelling(p)}>
-                          Cancel receipt
-                        </Button>
-                      ) : null}
-                    </td>
+                    <td className="whitespace-nowrap px-2 text-right">{actions(p)}</td>
                   </tr>
                 ))}
               </tbody>

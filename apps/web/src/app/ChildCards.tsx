@@ -1,5 +1,6 @@
 import { t } from '../lib/i18n';
-import { useRouterState } from '@tanstack/react-router';
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router';
+import { ChevronRight } from 'lucide-react';
 import {
   lazy,
   Suspense,
@@ -13,6 +14,7 @@ import {
 } from 'react';
 import { Card as Frame, Skeleton, cn, tabKeys } from '@usms/ui';
 import { hasPermission, useBootstrap } from '../lib/bootstrap';
+import { iconFor } from '../lib/icons';
 import { clientModules } from '../modules/_registry.gen';
 import type { ChildCardProps, ClientChildCard } from './module-kit';
 
@@ -98,6 +100,11 @@ export function ChildCardAlone({
 
 export function ChildCards(props: ChildCardProps) {
   const cards = useChildCards();
+  const folded = cards.filter(([, c]) => c.fold);
+  useFoldedLink(
+    folded.map(([id]) => id),
+    props.studentId,
+  );
 
   if (!cards.length) {
     return (
@@ -110,6 +117,7 @@ export function ChildCards(props: ChildCardProps) {
   return (
     <div data-accent-cards className="contents">
       {cards.map(([id, c]) => {
+        if (c.fold) return null;
         const group = c.tab ? cards.filter(([, x]) => x.tab?.group === c.tab!.group) : [];
         if (group.length > 1) {
           // Shown once, where its first card would be.
@@ -119,7 +127,67 @@ export function ChildCards(props: ChildCardProps) {
         }
         return <OneCard key={id} id={id} card={c} {...props} />;
       })}
+      {folded.length ? <FoldedCards cards={folded} studentId={props.studentId} /> : null}
     </div>
+  );
+}
+
+/**
+ * A link to a folded card (`/family?child=…#health.child`, as notifications carry it) opens that
+ * card on its own page instead, for the child the link names.
+ */
+function useFoldedLink(ids: string[], studentId: string) {
+  const navigate = useNavigate();
+  const { hash, child } = useRouterState({
+    select: (s) => ({
+      hash: s.location.hash,
+      child: (s.location.search as { child?: string }).child,
+    }),
+    structuralSharing: true,
+  });
+  const folded = ids.includes(hash);
+  useEffect(() => {
+    if (!folded) return;
+    void navigate({
+      to: '/family/$card' as string,
+      params: { card: hash } as never,
+      search: { child: child ?? studentId } as never,
+      replace: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folded, hash]);
+}
+
+/** Cards looked at now and then: a line each, opening the card on its own page (UX-020). */
+function FoldedCards({
+  cards,
+  studentId,
+}: {
+  cards: Array<[string, ClientChildCard]>;
+  studentId: string;
+}) {
+  return (
+    <Frame className="p-1">
+      <ul className="flex flex-col">
+        {cards.map(([id, c]) => {
+          const Icon = iconFor(c.fold!.icon);
+          return (
+            <li key={id} className="border-b border-border/70 last:border-0">
+              <Link
+                to={'/family/$card' as string}
+                params={{ card: id } as never}
+                search={{ child: studentId } as never}
+                className="flex min-h-12 items-center gap-3 rounded-[10px] px-4 text-[0.929rem] hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <Icon className="size-4 shrink-0 text-[var(--card-icon)]" aria-hidden />
+                <span className="flex-1">{t(c.fold!.label)}</span>
+                <ChevronRight className="size-4 text-muted" aria-hidden />
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Frame>
   );
 }
 

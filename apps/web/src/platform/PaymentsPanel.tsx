@@ -25,6 +25,7 @@ import {
   toast,
   DateInput,
   Select,
+  useKept,
 } from '@usms/ui';
 import { ApiError } from '../lib/api';
 import { useInvoicePayments, usePaymentActions } from './api';
@@ -413,6 +414,7 @@ function VoidPayment({
   invoiceId: string;
   onClose: () => void;
 }) {
+  const keptPayment = useKept(payment);
   const act = usePaymentActions(invoiceId);
   const [reason, setReason] = useState('');
   return (
@@ -426,9 +428,9 @@ function VoidPayment({
         }
       }}
     >
-      {payment ? (
+      {keptPayment ? (
         <DialogContent
-          title={`Void ${formatPaise(payment.amountPaise)} (${payment.reference})?`}
+          title={`Void ${formatPaise(keptPayment.amountPaise)} (${keptPayment.reference})?`}
           description="It stays on record as void and no longer counts. To fix it, record it again."
           footer={
             <>
@@ -440,7 +442,7 @@ function VoidPayment({
                 loading={act.void.isPending}
                 onClick={() =>
                   act.void.mutate(
-                    { id: payment.id, reason },
+                    { id: keptPayment.id, reason },
                     {
                       onSuccess: () => {
                         toast.success('Payment voided');

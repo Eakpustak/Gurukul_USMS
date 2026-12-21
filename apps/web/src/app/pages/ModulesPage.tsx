@@ -19,6 +19,7 @@ import {
   Skeleton,
   Switch,
   toast,
+  useKept,
 } from '@usms/ui';
 import { api, ApiError, unwrap } from '../../lib/api';
 import { bootstrapKey, useCan } from '../../lib/bootstrap';
@@ -59,6 +60,21 @@ export function ModulesPage() {
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
   const [confirmOff, setConfirmOff] = useState<ModuleSummary | null>(null);
+  const asked = useKept(confirmOff);
+  // A phone shows the groups folded: forty cards open were 18 screens long (UX-020).
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<ModuleGroup>>(() =>
+    typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches
+      ? new Set()
+      : new Set(MODULE_GROUPS),
+  );
+  const looking = q.trim() !== '' || filter !== 'all';
+  const flip = (g: ModuleGroup) =>
+    setOpenGroups((s) => {
+      const next = new Set(s);
+      if (next.has(g)) next.delete(g);
+      else next.add(g);
+      return next;
+    });
 
   const nameOf = (k: string) => modules.data?.data.find((m) => m.key === k)?.name ?? k;
 
@@ -218,34 +234,59 @@ export function ModulesPage() {
           Try a different word, or show all modules.
         </EmptyState>
       ) : (
-        groups.map(({ g, items }) => (
-          <section key={g} aria-labelledby={`grp-${g}`} className="flex flex-col gap-3">
-            <h2 id={`grp-${g}`} className="font-sans text-sm font-medium text-muted">
-              {GROUP_LABEL[g]}
-            </h2>
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {items.map((m) => (
-                <ModuleCard
-                  key={m.key}
-                  m={m}
-                  nameOf={nameOf}
-                  canManage={canManage}
-                  canFlags={canFlags}
-                  pending={toggle.isPending && toggle.variables?.key === m.key}
-                  onSwitch={(v) => onSwitch(m, v)}
-                  onFlag={(key, enabled) => flag.mutate({ key, enabled })}
-                />
-              ))}
-            </div>
-          </section>
-        ))
+        groups.map(({ g, items }) => {
+          const open = looking || openGroups.has(g);
+          const on = items.filter((m) => m.enabled).length;
+          return (
+            <section key={g} aria-labelledby={`grp-${g}`} className="flex flex-col gap-3">
+              <h2 id={`grp-${g}`} className="font-sans text-sm font-medium text-muted">
+                {looking ? (
+                  GROUP_LABEL[g]
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`grp-${g}-list`}
+                    onClick={() => flip(g)}
+                    className="flex min-h-11 w-full items-center gap-2 rounded-[var(--radius-input)] text-left hover:text-text md:min-h-8"
+                  >
+                    <ChevronDown
+                      className={cn('size-4 shrink-0 transition-transform', !open && '-rotate-90')}
+                      aria-hidden
+                    />
+                    <span className="flex-1">{GROUP_LABEL[g]}</span>
+                    <span className="font-normal tabular">
+                      {on} of {items.length} on
+                    </span>
+                  </button>
+                )}
+              </h2>
+              {open ? (
+                <div id={`grp-${g}-list`} className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {items.map((m) => (
+                    <ModuleCard
+                      key={m.key}
+                      m={m}
+                      nameOf={nameOf}
+                      canManage={canManage}
+                      canFlags={canFlags}
+                      pending={toggle.isPending && toggle.variables?.key === m.key}
+                      onSwitch={(v) => onSwitch(m, v)}
+                      onFlag={(key, enabled) => flag.mutate({ key, enabled })}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </section>
+          );
+        })
       )}
 
       <Dialog open={confirmOff !== null} onOpenChange={(o) => !o && setConfirmOff(null)}>
-        {confirmOff ? (
+        {asked ? (
           <DialogContent
-            title={`Turn off ${confirmOff.name}?`}
-            description={`This hides ${impactText(confirmOff)} for everyone. Nothing is deleted, and turning it back on restores everything.`}
+            title={`Turn off ${asked.name}?`}
+            description={`This hides ${impactText(asked)} for everyone. Nothing is deleted, and turning it back on restores everything.`}
             footer={
               <>
                 <Button variant="ghost" onClick={() => setConfirmOff(null)}>
@@ -254,7 +295,7 @@ export function ModulesPage() {
                 <Button
                   variant="destructive"
                   onClick={() => {
-                    toggle.mutate({ key: confirmOff.key, enabled: false });
+                    toggle.mutate({ key: asked.key, enabled: false });
                     setConfirmOff(null);
                   }}
                 >
@@ -263,11 +304,11 @@ export function ModulesPage() {
               </>
             }
           >
-            {confirmOff.dependents.length ? (
+            {asked.dependents.length ? (
               <p className="rounded-[var(--radius-input)] border border-warning/30 bg-warning/10 p-3 text-sm">
-                {confirmOff.dependents.map(nameOf).join(', ')}{' '}
-                {confirmOff.dependents.length === 1 ? 'depends' : 'depend'} on this. Turn{' '}
-                {confirmOff.dependents.length === 1 ? 'it' : 'them'} off first.
+                {asked.dependents.map(nameOf).join(', ')}{' '}
+                {asked.dependents.length === 1 ? 'depends' : 'depend'} on this. Turn{' '}
+                {asked.dependents.length === 1 ? 'it' : 'them'} off first.
               </p>
             ) : null}
           </DialogContent>

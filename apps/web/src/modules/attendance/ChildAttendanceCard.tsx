@@ -49,6 +49,8 @@ const closedText = (c: ClosedDay | null) =>
 /** Parent home card: today's mark, then the month as a small calendar. Mobile first (360 px). */
 export default function ChildAttendanceCard({ studentId, firstName }: ChildCardProps) {
   const [month, setMonth] = useState<string | undefined>(undefined);
+  // The month's calendar is a tap away: open, it made the parent home a screen longer (UX-020).
+  const [open, setOpen] = useState(false);
   const q = useChildAttendance(studentId, month);
 
   if (q.isError) {
@@ -105,75 +107,79 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
         )}
       </div>
 
-      <div className="flex items-center justify-between">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('Previous month')}
-          onClick={() => setMonth(shiftMonth(a.month, -1))}
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </Button>
-        <p className="text-sm font-medium">{monthName(first)}</p>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t('Next month')}
-          disabled={a.month >= current}
-          onClick={() => setMonth(shiftMonth(a.month, 1))}
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </Button>
-      </div>
-
-      <div className={cn('grid grid-cols-7 gap-1 text-center', q.isFetching && 'opacity-70')}>
-        {weekdays().map((w, i) => (
-          <span key={i} className="text-[0.786rem] text-muted" aria-hidden>
-            {w}
-          </span>
-        ))}
-        {Array.from({ length: lead }, (_, i) => (
-          <span key={`lead-${i}`} />
-        ))}
-        {Array.from({ length }, (_, i) => {
-          const date = `${a.month}-${String(i + 1).padStart(2, '0')}`;
-          const status = marks.get(date) ?? null;
-          const school = schoolDays.has(date);
-          const label = `${dayName.format(new Date(`${date}T00:00:00Z`))}: ${
-            status
-              ? t(ATTENDANCE_STATUS_LABEL[status])
-              : date > a.today
-                ? t('upcoming')
-                : school
-                  ? t('not marked')
-                  : t('no school')
-          }`;
-          return (
-            <span
-              key={date}
-              role="img"
-              aria-label={label}
-              title={label}
-              className={cn(
-                'flex aspect-square flex-col items-center justify-center rounded-md border text-xs tabular',
-                status
-                  ? STATUS_TONE[status]
-                  : school
-                    ? 'border-border text-text'
-                    : 'border-transparent text-muted',
-                date === a.today && 'ring-2 ring-brand/60',
-              )}
+      {open ? (
+        <div id={`${studentId}-month`} className="flex flex-col gap-4">
+          <div className="flex items-center justify-between">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('Previous month')}
+              onClick={() => setMonth(shiftMonth(a.month, -1))}
             >
-              <span>{i + 1}</span>
-              {status ? (
-                <span className="text-[0.714rem] font-semibold leading-none">
-                  {ATTENDANCE_STATUS_SHORT[status]}
+              <ChevronLeft className="size-4" aria-hidden />
+            </Button>
+            <p className="text-sm font-medium">{monthName(first)}</p>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t('Next month')}
+              disabled={a.month >= current}
+              onClick={() => setMonth(shiftMonth(a.month, 1))}
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </Button>
+          </div>
+
+          <div className={cn('grid grid-cols-7 gap-1 text-center', q.isFetching && 'opacity-70')}>
+            {weekdays().map((w, i) => (
+              <span key={i} className="text-[0.786rem] text-muted" aria-hidden>
+                {w}
+              </span>
+            ))}
+            {Array.from({ length: lead }, (_, i) => (
+              <span key={`lead-${i}`} />
+            ))}
+            {Array.from({ length }, (_, i) => {
+              const date = `${a.month}-${String(i + 1).padStart(2, '0')}`;
+              const status = marks.get(date) ?? null;
+              const school = schoolDays.has(date);
+              const label = `${dayName.format(new Date(`${date}T00:00:00Z`))}: ${
+                status
+                  ? t(ATTENDANCE_STATUS_LABEL[status])
+                  : date > a.today
+                    ? t('upcoming')
+                    : school
+                      ? t('not marked')
+                      : t('no school')
+              }`;
+              return (
+                <span
+                  key={date}
+                  role="img"
+                  aria-label={label}
+                  title={label}
+                  className={cn(
+                    'flex aspect-square flex-col items-center justify-center rounded-md border text-xs tabular',
+                    status
+                      ? STATUS_TONE[status]
+                      : school
+                        ? 'border-border text-text'
+                        : 'border-transparent text-muted',
+                    date === a.today && 'ring-2 ring-brand/60',
+                  )}
+                >
+                  <span>{i + 1}</span>
+                  {status ? (
+                    <span className="text-[0.714rem] font-semibold leading-none">
+                      {ATTENDANCE_STATUS_SHORT[status]}
+                    </span>
+                  ) : null}
                 </span>
-              ) : null}
-            </span>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <p className="text-[0.929rem] text-muted">
         {marked.length
@@ -182,6 +188,16 @@ export default function ChildAttendanceCard({ studentId, firstName }: ChildCardP
               .join(' · ')
           : t('Nothing marked this month yet.')}
       </p>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-ml-2 self-start text-brand-text"
+        aria-expanded={open}
+        aria-controls={`${studentId}-month`}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? t('Hide the month') : t('Show the month')}
+      </Button>
     </Card>
   );
 }
