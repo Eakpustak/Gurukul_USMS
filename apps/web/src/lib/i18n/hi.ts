@@ -315,6 +315,7 @@ const hi: Record<string, string> = {
   'See all notifications': 'सभी सूचनाएँ देखें',
   'Not available': 'उपलब्ध नहीं',
   'My children': 'मेरे बच्चे',
+  'Your pages': 'आपके पेज',
   'Your school has not turned this on for you.': 'आपके स्कूल ने इसे आपके लिए चालू नहीं किया है।',
   'What the school sent you. Tap one to open it.': 'स्कूल ने आपको जो भेजा। खोलने के लिए किसी पर टैप करें।',
   'For you': 'आपके लिए',

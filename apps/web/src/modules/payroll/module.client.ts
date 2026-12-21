@@ -5,7 +5,13 @@ export default defineClientModule({
   key: 'payroll',
   nav: [
     { label: 'Payroll', icon: 'banknote', to: '/payroll', permission: P.salaryRead },
-    { label: 'My payslips', icon: 'banknote', to: '/payroll/my', permission: P.payslipOwn },
+    {
+      label: 'My payslips',
+      icon: 'banknote',
+      to: '/payroll/my',
+      permission: P.payslipOwn,
+      own: true,
+    },
   ],
   routes: [
     {

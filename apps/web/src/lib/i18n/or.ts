@@ -315,6 +315,7 @@ const odia: Record<string, string> = {
   'See all notifications': 'ସବୁ ସୂଚନା ଦେଖନ୍ତୁ',
   'Not available': 'ଉପଲବ୍ଧ ନାହିଁ',
   'My children': 'ମୋ ପିଲାମାନେ',
+  'Your pages': 'ଆପଣଙ୍କ ପୃଷ୍ଠା',
   'Your school has not turned this on for you.': 'ଆପଣଙ୍କ ସ୍କୁଲ ଏହାକୁ ଆପଣଙ୍କ ପାଇଁ ଚାଲୁ କରିନାହିଁ।',
   'What the school sent you. Tap one to open it.': 'ସ୍କୁଲ ଆପଣଙ୍କୁ ଯାହା ପଠାଇଛି। ଖୋଲିବାକୁ ଗୋଟିଏରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
   'For you': 'ଆପଣଙ୍କ ପାଇଁ',

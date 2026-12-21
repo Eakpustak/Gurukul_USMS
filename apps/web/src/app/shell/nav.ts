@@ -127,7 +127,8 @@ export function navGroups(modules: NavEntry[], admin: NavEntry[]): NavGroup[] {
   return GROUPS.map(([label, from]) => ({
     label,
     items: [
-      ...modules.filter((m) => from.includes(m.group ?? 'tools')),
+      // Pages about the person themselves live on their profile (#77).
+      ...modules.filter((m) => !m.own && from.includes(m.group ?? 'tools')),
       ...(label === 'Setup' ? admin : []),
     ],
   })).filter((g) => g.items.length);

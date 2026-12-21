@@ -85,8 +85,8 @@ const SHOTS: Shot[] = [
   {
     name: 'themes',
     who: 'meena',
-    path: () => '/',
-    act: () => `await clickFirst('#account-menu'); await wait(400);`,
+    // The theme choice is on the profile, opened from the foot of the sidebar (#77).
+    path: () => '/profile',
   },
   { name: 'settings', who: 'admin', path: () => '/settings' },
   {

@@ -11,6 +11,8 @@ export interface ClientNavItem {
   permission?: string;
   /** Two-key jump, e.g. `g t`. Must not clash with core shortcuts (app/shell/nav.ts). */
   shortcut?: string;
+  /** About the signed-in person (My payslips): listed on their profile, not in the menu (#77). */
+  own?: boolean;
 }
 
 export interface ClientRoute {

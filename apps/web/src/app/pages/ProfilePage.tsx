@@ -1,12 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { ChevronRight, KeyRound, LogOut, ShieldCheck, UserX, type LucideIcon } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
-import { Avatar, Card, Dialog, DialogContent, ThemePicker } from '@usms/ui';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Avatar, Button, Card, Dialog, DialogContent, ThemePicker } from '@usms/ui';
+import { clientModules } from '../../modules/_registry.gen';
+import { iconFor } from '../../lib/icons';
 import { useAuth } from '../../lib/auth';
 import { useBootstrap } from '../../lib/bootstrap';
 import { t } from '../../lib/i18n';
 import { choicesOf, LanguagePicker } from '../shell/LanguagePicker';
-import { isPortal } from '../shell/nav';
+import { isPortal, moduleNav } from '../shell/nav';
 import { PasswordForm } from '../shell/PasswordForm';
 import { roleLabel } from '../shell/roles';
 import { TwoStepPanel } from '../shell/TwoStepSetup';
@@ -19,6 +21,8 @@ export function ProfilePage() {
   const { user, signOut } = useAuth();
   const { data: boot } = useBootstrap();
   const [open, setOpen] = useState<'password' | 'twoStep' | null>(null);
+  // Pages about this person (My payslips, My service book): here, not in the menu (#77).
+  const own = useMemo(() => moduleNav(clientModules, boot).filter((n) => n.own), [boot]);
   const me = boot?.user ?? user;
   if (!me) return null;
   const close = () => setOpen(null);
@@ -36,7 +40,26 @@ export function ProfilePage() {
           ) : null}
           <p className="text-sm text-muted">{boot?.settings.school.name}</p>
         </div>
+        <Button
+          variant="outline"
+          onClick={() => void signOut()}
+          className="ml-auto shrink-0 self-start"
+        >
+          <LogOut aria-hidden /> {t('Sign out')}
+        </Button>
       </header>
+
+      {own.length ? (
+        <Section title={t('Your pages')}>
+          <div className="flex flex-col divide-y divide-border">
+            {own.map((n) => (
+              <Link key={n.to} to={n.to} className={ROW}>
+                <Row icon={iconFor(n.icon)}>{t(n.label)}</Row>
+              </Link>
+            ))}
+          </div>
+        </Section>
+      ) : null}
 
       <Section title={t('Theme')}>
         <div className="p-5">
@@ -66,10 +89,6 @@ export function ProfilePage() {
               <Row icon={ShieldCheck}>Two-step sign-in</Row>
             </button>
           )}
-          <button type="button" onClick={() => void signOut()} className={ROW}>
-            <LogOut className="size-4 shrink-0 text-muted" aria-hidden />
-            {t('Sign out')}
-          </button>
         </div>
       </Section>
 

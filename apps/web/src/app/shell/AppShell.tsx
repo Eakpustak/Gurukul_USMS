@@ -123,6 +123,7 @@ export function AppShell() {
         )}
       >
         <Sidebar
+          user={shownUser ?? undefined}
           schoolName={schoolName}
           core={core}
           groups={groups}
@@ -133,13 +134,7 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {shownUser ? (
-          <TopBar
-            key={lang}
-            user={shownUser}
-            live={live}
-            onPalette={openPalette}
-            onSignOut={() => void signOut()}
-          />
+          <TopBar key={lang} user={shownUser} live={live} onPalette={openPalette} />
         ) : null}
         <main
           id="main"
