@@ -18,6 +18,7 @@ import type { Manifest, PlatformContext } from './platform/context.js';
 import { loggerOptions } from './platform/logger/index.js';
 import { registerErrorHandling } from './platform/errors/index.js';
 import { healthRoutes } from './platform/http/health.js';
+import { rateLimitKey } from './platform/http/rate-key.js';
 import { ModuleRegistry } from './platform/registry/registry.js';
 import { Scopes } from './platform/auth/scopes.js';
 import { Search, searchRoutes } from './platform/search.js';
@@ -98,6 +99,7 @@ export async function buildApp({
     global: true,
     max: config.API_RATE_LIMIT_PER_MIN,
     timeWindow: '1 minute',
+    keyGenerator: rateLimitKey,
     // Health checks must answer even when an address is over its limit.
     allowList: (req) => req.url === '/health' || req.url === '/ready',
   });
