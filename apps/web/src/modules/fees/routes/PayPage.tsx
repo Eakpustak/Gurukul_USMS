@@ -3,7 +3,8 @@ import { useParams } from '@tanstack/react-router';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { formatPaise, type PayLinkCheckout } from '@usms/shared';
-import { Button, Card, Logo, Spinner } from '@usms/ui';
+import { Button, Card, Spinner } from '@usms/ui';
+import { PublicPage } from '../../../lib/PublicPage';
 import { api, unwrap } from '../../../lib/api';
 import { openCheckout, type RzpSuccess } from '../../../lib/checkout';
 import { t, useLanguage, type Lang } from '../../../lib/i18n';
@@ -129,61 +130,56 @@ export default function PayPage() {
   };
 
   return (
-    <div key={lang} className="min-h-dvh bg-bg">
-      <header className="flex items-center border-b border-border px-4 py-3 sm:px-8">
-        <Logo />
-      </header>
-      <main className="mx-auto flex w-full max-w-md flex-col px-4 py-10">
-        <Card className="flex flex-col items-center gap-4 p-6 text-center" aria-live="polite">
-          {opened.isPending ? (
-            <Busy text={t('Opening the payment page…')} />
-          ) : opened.isError ? (
-            <Say bad title={t('This link can’t be used')} text={t(opened.error.message)} />
-          ) : step === 'checking' ? (
-            <Busy text={t('Checking the payment with the bank. Please keep this open.')} />
-          ) : step === 'paid' ? (
-            <Say
-              title={t('Paid. Thank you!')}
-              text={t('Close this page to go back to the app. The receipt is there.')}
-            />
-          ) : step === 'waiting' ? (
-            <Say
-              title={t('Payment is being checked')}
-              text={t(
-                'Don’t pay again. Close this page to go back to the app: the receipt appears there once the bank confirms it.',
+    <PublicPage key={lang}>
+      <Card className="flex flex-col items-center gap-4 p-6 text-center" aria-live="polite">
+        {opened.isPending ? (
+          <Busy text={t('Opening the payment page…')} />
+        ) : opened.isError ? (
+          <Say bad title={t('This link can’t be used')} text={t(opened.error.message)} />
+        ) : step === 'checking' ? (
+          <Busy text={t('Checking the payment with the bank. Please keep this open.')} />
+        ) : step === 'paid' ? (
+          <Say
+            title={t('Paid. Thank you!')}
+            text={t('Close this page to go back to the app. The receipt is there.')}
+          />
+        ) : step === 'waiting' ? (
+          <Say
+            title={t('Payment is being checked')}
+            text={t(
+              'Don’t pay again. Close this page to go back to the app: the receipt appears there once the bank confirms it.',
+            )}
+          />
+        ) : (
+          <>
+            <h1 className="text-xl font-semibold">{opened.data.pay.checkout.name}</h1>
+            <p className="text-muted">{t('School fees')}</p>
+            <p className="text-3xl font-semibold tabular">
+              {formatPaise(opened.data.pay.totalPaise)}
+            </p>
+            {step === 'failed' || problem ? (
+              <p role="alert" className="text-sm text-danger">
+                {problem ?? t('The payment did not go through.')}
+              </p>
+            ) : null}
+            {/* A tap, not by itself: browsers only let banks open a window after one. */}
+            <Button
+              className="w-full"
+              variant="primary"
+              loading={step === 'paying'}
+              onClick={() => void pay()}
+            >
+              {t('Pay {amount}', { amount: formatPaise(opened.data.pay.totalPaise) })}
+            </Button>
+            <p className="text-xs text-muted">
+              {t(
+                'You’ll pay on a secure page (UPI, card or net banking). Card details never reach the school.',
               )}
-            />
-          ) : (
-            <>
-              <h1 className="text-xl font-semibold">{opened.data.pay.checkout.name}</h1>
-              <p className="text-muted">{t('School fees')}</p>
-              <p className="text-3xl font-semibold tabular">
-                {formatPaise(opened.data.pay.totalPaise)}
-              </p>
-              {step === 'failed' || problem ? (
-                <p role="alert" className="text-sm text-danger">
-                  {problem ?? t('The payment did not go through.')}
-                </p>
-              ) : null}
-              {/* A tap, not by itself: browsers only let banks open a window after one. */}
-              <Button
-                className="w-full"
-                variant="primary"
-                loading={step === 'paying'}
-                onClick={() => void pay()}
-              >
-                {t('Pay {amount}', { amount: formatPaise(opened.data.pay.totalPaise) })}
-              </Button>
-              <p className="text-xs text-muted">
-                {t(
-                  'You’ll pay on a secure page (UPI, card or net banking). Card details never reach the school.',
-                )}
-              </p>
-            </>
-          )}
-        </Card>
-      </main>
-    </div>
+            </p>
+          </>
+        )}
+      </Card>
+    </PublicPage>
   );
 }
 

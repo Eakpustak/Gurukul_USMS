@@ -138,6 +138,12 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - Notices and the three privacy pages use `PageHeader`; income vs expense already did.
 - Web tests 113 of 113, types and lint clean. No browser run; not on a real phone.
 
+## Public pages (M9, eighth group, 2026-12-21)
+
+- `/apply`, `/verify/$code`, `/pay/$school` and `/delete-account` each drew their own frame: the payment page had no theme switch and account deletion no logo. They share `lib/PublicPage` now, with `env(safe-area-inset-*)` padding for the Android app's edge-to-edge view. `/login` keeps its own layout (UX-017, verified 2026-12-20).
+- The audit found no page-specific issue on these routes (shared ones only), and nothing else changed in them.
+- Web tests 113 of 113 (the account deletion and payment tests now render inside `ThemeProvider`, as the app does), types and lint clean. No browser run; not on a real phone.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.
