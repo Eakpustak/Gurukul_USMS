@@ -6,6 +6,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 
+- **Notifications open what they are about** (#66): tapping one opens the right page and tab; a parent's opens the home screen on that child at the right card (Health after a sick-room visit, Homework, Diary, Fees and so on). On a phone the bell opens a full **Notifications** page with each message in full; a wide screen keeps the short list with **See all notifications**.
+- **A sick-room visit's phone notification says it is about health**: "There's a health update about your child." instead of "There's something new for you." Still no name or detail on a locked phone (decided 2026-12-21).
 - **The dashboard shows each person's work** (#65): first what waits for them (leave requests, gate passes, concessions, certificates and more, each opening where it is decided), then the school's numbers, quick actions, and tiles. Notices and the next events are on it for staff too. The gate, nurse, librarian, warden, store and transport in-charge now have their own numbers. Server status, modules and recent activity show only to the Super Admin.
 - **Numbers count up** once when the dashboard opens; not for people who asked their device for less motion.
 - **The menu is in groups** (#68): Students, Academics, People, Money, Campus, Messages, Reports and Setup. Groups fold, your choice is remembered, and the group you are in opens itself.
@@ -28,6 +30,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Fixed
 
+- **Notification links with a tab** (such as Leave requests or Corrections) opened the page without the tab; the staff library reminder linked to a page that didn't exist.
 - **A sent SMS no longer shows `{#var#}`** (UX-024): its text shows the fixed words that were filled in, and per-child values by name, such as [Child's first name].
 - **"Current" no longer runs into the year's dates on phones** (UX-024): the dates sit under the year's name.
 - **A health test failed in the last minute before midnight** (IST): a sick-room visit at 23:59 is no longer refused then, and the test now takes it away again. It had failed the main deploy run of 2026-12-20.

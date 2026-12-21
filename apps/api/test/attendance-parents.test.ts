@@ -205,7 +205,7 @@ describe('absence alerts', () => {
     expect(alerts[0]).toMatchObject({
       type: 'attendance.absent',
       title: 'Asha is marked absent today',
-      link: '/family',
+      link: `/family?child=${asha}#attendance.child`,
     });
     // Only the parent's own child; Chitra's guardian has no login, so no one else is told.
     expect(

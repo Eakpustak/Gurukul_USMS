@@ -312,6 +312,8 @@ const odia: Record<string, string> = {
   'e.g. Dentist visit, cousin’s wedding': 'ଯେପରି ଦାନ୍ତ ଡାକ୍ତରଙ୍କ ପାଖକୁ ଯିବା, ସମ୍ପର୍କୀୟଙ୍କ ବାହାଘର',
   'Notifications, {n} unread': 'ସୂଚନା, {n}ଟି ନୂଆ',
   Notifications: 'ସୂଚନା',
+  'See all notifications': 'ସବୁ ସୂଚନା ଦେଖନ୍ତୁ',
+  'What the school sent you. Tap one to open it.': 'ସ୍କୁଲ ଆପଣଙ୍କୁ ଯାହା ପଠାଇଛି। ଖୋଲିବାକୁ ଗୋଟିଏରେ ଟ୍ୟାପ୍ କରନ୍ତୁ।',
   'For you': 'ଆପଣଙ୍କ ପାଇଁ',
   'Mark all read': 'ସବୁ ପଢ଼ାଯାଇଛି ଚିହ୍ନଟ କରନ୍ତୁ',
   'You’re all caught up. Things that need you will show up here.':

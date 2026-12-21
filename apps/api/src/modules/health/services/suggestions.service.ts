@@ -10,6 +10,7 @@ import {
   type HealthSuggestionList,
   type HealthSuggestionRow,
   type HealthSuggestionStatus,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type {
@@ -67,7 +68,7 @@ export function suggestionsService(ctx: PlatformContext) {
           ? `The school nurse updated ${child.firstName}'s health record`
           : `The school nurse didn't change ${child.firstName}'s health record`,
       body: status === 'accepted' ? 'Your suggested changes are now on the record.' : reason!,
-      link: '/family',
+      link: familyLink('health.child', r.studentId),
       data: { studentId: r.studentId },
       dedupeKey: `health.suggestion.${status}:${r.id}`,
     });

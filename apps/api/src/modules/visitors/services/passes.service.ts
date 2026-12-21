@@ -10,6 +10,7 @@ import {
   type GatePassStatus,
   type GatePassesList,
   type VisitorIdType,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type {
@@ -122,7 +123,7 @@ export function passesService(ctx: PlatformContext) {
       type: 'visitors.pass.approved',
       title: `${child.firstName} may leave school early with ${r.collectorName} (${r.collectorRelation})`,
       body: `Reason: ${r.reason}. Tell the school at once if you didn't expect this.`,
-      link: '/family',
+      link: familyLink(undefined, r.studentId),
       data: { passId: r.id, studentId: r.studentId },
       dedupeKey: `visitors.pass.approved:${r.id}`,
     });

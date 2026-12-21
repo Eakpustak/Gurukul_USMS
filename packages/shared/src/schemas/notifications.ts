@@ -29,8 +29,15 @@ export const PushDeviceSchema = z.object({ token: z.string().min(20).max(4096).r
 
 export const NotificationReadAllSchema = z.object({ updated: z.number().int() });
 
-/** In-app links only: a path on this site, never an external URL. */
+/** In-app links only: a path on this site, never an external URL. `#` names a parent-home card. */
 export const NotificationLinkSchema = z
   .string()
   .max(300)
-  .regex(/^\/(?!\/)[\w\-./?=&%]*$/, 'Use an in-app path like /students/corrections');
+  .regex(/^\/(?!\/)[\w\-./?=&%#]*$/, 'Use an in-app path like /students/corrections');
+
+/**
+ * Where a parent's notification opens: the parent home on that child (`?child=`), scrolled to the
+ * module's card (`#homework.child`). Without a child (a notice to a whole section) only the card.
+ */
+export const familyLink = (card?: string, studentId?: string | null) =>
+  `/family${studentId ? `?child=${studentId}` : ''}${card ? `#${card}` : ''}`;

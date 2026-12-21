@@ -7,6 +7,7 @@ import {
   type ReminderResult,
   type ReminderSkip,
   type FeeSettings,
+  familyLink,
 } from '@usms/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
@@ -20,7 +21,6 @@ import { remindersRepo } from '../repo/reminders.repo.js';
 import { dueOutstanding, fineOutstanding, fineRule, wouldBeFine } from './settle.js';
 
 export const REMINDER_JOB = 'fees.reminders';
-const PARENT_PAGE = '/family';
 const DAY_MS = 86_400_000;
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -146,7 +146,7 @@ export function remindersService(ctx: PlatformContext) {
           type: 'fees.reminder',
           title: `Fee reminder for ${p.firstName}`,
           body: owed.text,
-          link: PARENT_PAGE,
+          link: familyLink('fees.child', studentId),
           dedupeKey: `fees.reminder:${studentId}:${todayIst()}`,
         });
         return true;

@@ -1,6 +1,7 @@
 import { t } from '../../../lib/i18n';
 import { GraduationCap } from 'lucide-react';
-import { useState } from 'react';
+import { useRouterState } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
 import { RELATION_LABEL } from '@usms/shared';
 import { Avatar, Card, EmptyState, ErrorState, Skeleton, tabKeys } from '@usms/ui';
 import { LanguagePicker } from '../../../app/shell/LanguagePicker';
@@ -15,6 +16,17 @@ import { useMyChildren } from '../api';
 export default function FamilyPage() {
   const q = useMyChildren();
   const [picked, setPicked] = useState<string | null>(null);
+  // A notification about one child opens on that child (`/family?child=…#card`).
+  const { asked, visit } = useRouterState({
+    select: (st) => ({
+      asked: (st.location.search as { child?: string }).child,
+      visit: st.location.state.__TSR_key,
+    }),
+    structuralSharing: true,
+  });
+  useEffect(() => {
+    if (asked) setPicked(asked);
+  }, [asked, visit]);
 
   if (q.isError) return <ErrorState detail={q.error.message} onRetry={() => void q.refetch()} />;
   if (!q.data) {

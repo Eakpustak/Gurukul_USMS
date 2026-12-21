@@ -1,10 +1,10 @@
 import { t } from '../../lib/i18n';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Popover } from 'radix-ui';
-import { Bell } from 'lucide-react';
+import { Bell, ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { CORE_PERMISSIONS, type Notification } from '@usms/shared';
-import { Avatar, Button, Skeleton, Segmented } from '@usms/ui';
+import { Avatar, Button, Skeleton, Segmented, cn } from '@usms/ui';
 import { describeAudit } from '../../lib/audit-text';
 import { hasPermission, useBootstrap } from '../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../lib/format';
@@ -40,61 +40,83 @@ export function NotificationCenter() {
   const [open, setOpen] = useState(false);
   const unread = mine.data?.unread ?? 0;
 
-  return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
-      <Popover.Trigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          {/* Text, not aria-label: the spoken name then can't differ from the badge shown. */}
-          <span className="sr-only">
-            {unread ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}
-          </span>
-          <Bell />
-          {unread ? (
-            <span
-              aria-hidden
-              className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[0.714rem] font-semibold leading-none text-on-brand ring-2 ring-bg"
-            >
-              {unread > 9 ? '9+' : unread}
-            </span>
-          ) : null}
-        </Button>
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content
-          align="end"
-          sideOffset={8}
-          className="z-50 flex w-[min(92vw,380px)] flex-col rounded-[var(--radius-card)] bg-surface-1 shadow-pop animate-rise motion-reduce:animate-none"
+  const label = (
+    <>
+      {/* Text, not aria-label: the spoken name then can't differ from the badge shown. */}
+      <span className="sr-only">
+        {unread ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}
+      </span>
+      <Bell />
+      {unread ? (
+        <span
+          aria-hidden
+          className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[0.714rem] font-semibold leading-none text-on-brand ring-2 ring-bg"
         >
-          <div className="flex items-center gap-1 border-b border-border px-2 py-2">
-            <Segmented
-              label={t('Notifications')}
-              className="flex-1"
-              options={[
-                { value: 'mine', label: t('For you'), count: unread || undefined },
-                ...(canAudit ? [{ value: 'activity' as const, label: 'Activity' }] : []),
-              ]}
-              value={tab}
-              onChange={setTab}
-            />
-            {tab === 'mine' && unread ? <MarkAllRead /> : null}
-          </div>
+          {unread > 9 ? '9+' : unread}
+        </span>
+      ) : null}
+    </>
+  );
 
-          {tab === 'mine' || !canAudit ? (
-            <MyNotifications
-              loading={mine.isLoading}
-              rows={mine.data?.data ?? []}
-              onOpenLink={() => setOpen(false)}
-            />
-          ) : (
-            <ActivityFeed />
-          )}
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
+  return (
+    <>
+      {/* Phones open the whole page; a wide screen has room for the short list. */}
+      <Button asChild variant="ghost" size="icon" className="relative lg:hidden">
+        <Link to="/notifications">{label}</Link>
+      </Button>
+      <Popover.Root open={open} onOpenChange={setOpen}>
+        <Popover.Trigger asChild>
+          <Button variant="ghost" size="icon" className="relative hidden lg:inline-flex">
+            {label}
+          </Button>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Content
+            align="end"
+            sideOffset={8}
+            className="z-50 flex w-[min(92vw,380px)] flex-col rounded-[var(--radius-card)] bg-surface-1 shadow-pop animate-rise motion-reduce:animate-none"
+          >
+            <div className="flex items-center gap-1 border-b border-border px-2 py-2">
+              <Segmented
+                label={t('Notifications')}
+                className="flex-1"
+                options={[
+                  { value: 'mine', label: t('For you'), count: unread || undefined },
+                  ...(canAudit ? [{ value: 'activity' as const, label: 'Activity' }] : []),
+                ]}
+                value={tab}
+                onChange={setTab}
+              />
+              {tab === 'mine' && unread ? <MarkAllRead /> : null}
+            </div>
+
+            {tab === 'mine' || !canAudit ? (
+              <MyNotifications
+                loading={mine.isLoading}
+                rows={mine.data?.data ?? []}
+                onOpenLink={() => setOpen(false)}
+              />
+            ) : (
+              <ActivityFeed />
+            )}
+            {tab === 'mine' || !canAudit ? (
+              <Popover.Close asChild>
+                <Link
+                  to="/notifications"
+                  className="border-t border-border px-4 py-3 text-center text-sm text-muted hover:bg-surface-2 hover:text-text"
+                >
+                  {t('See all notifications')}
+                </Link>
+              </Popover.Close>
+            ) : null}
+          </Popover.Content>
+        </Popover.Portal>
+      </Popover.Root>
+    </>
   );
 }
 
-function MarkAllRead() {
+export function MarkAllRead() {
   const all = useMarkAllNotificationsRead();
   return (
     <button
@@ -108,14 +130,21 @@ function MarkAllRead() {
   );
 }
 
-function MyNotifications({
+/**
+ * The signed-in person's notifications. Each opens what it is about: its link may carry a tab
+ * (`?tab=leave`) or a parent-home card (`#health.child`), so it is followed as a whole address.
+ * `full` is the page: every line of the text, no inner scroll.
+ */
+export function MyNotifications({
   loading,
   rows,
   onOpenLink,
+  full = false,
 }: {
   loading: boolean;
   rows: Notification[];
-  onOpenLink: () => void;
+  onOpenLink?: () => void;
+  full?: boolean;
 }) {
   const read = useMarkNotificationRead();
   const navigate = useNavigate();
@@ -123,13 +152,13 @@ function MyNotifications({
   const openItem = (n: Notification) => {
     if (!n.readAt) read.mutate(n.id);
     if (n.link) {
-      onOpenLink();
-      void navigate({ to: n.link });
+      onOpenLink?.();
+      void navigate({ href: n.link });
     }
   };
 
   return (
-    <div className="max-h-[60vh] overflow-y-auto p-2" role="tabpanel">
+    <div className={full ? 'p-1' : 'max-h-[60vh] overflow-y-auto p-2'} role="tabpanel">
       {loading ? (
         <div className="flex flex-col gap-2 p-2">
           {Array.from({ length: 3 }, (_, i) => (
@@ -141,17 +170,28 @@ function MyNotifications({
           {t('You’re all caught up. Things that need you will show up here.')}
         </p>
       ) : (
-        <ol className="flex flex-col">
+        <ol className={full ? 'flex flex-col divide-y divide-border' : 'flex flex-col'}>
           {rows.map((n) => (
             <li key={n.id}>
               <button
                 type="button"
                 onClick={() => openItem(n)}
-                className="flex w-full gap-3 rounded-[var(--radius-input)] px-2 py-2.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand"
+                className={cn(
+                  'flex w-full gap-3 rounded-[var(--radius-input)] px-2 py-2.5 text-left hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-brand',
+                  full && 'touch:min-h-14 py-3.5',
+                )}
               >
                 <div className="min-w-0 flex-1 text-sm leading-snug">
                   <p className={n.readAt ? 'text-muted' : 'font-medium'}>{n.title}</p>
-                  {n.body ? <p className="line-clamp-2 text-muted">{n.body}</p> : null}
+                  {n.body ? (
+                    <p
+                      className={
+                        full ? 'whitespace-pre-line text-muted' : 'line-clamp-2 text-muted'
+                      }
+                    >
+                      {n.body}
+                    </p>
+                  ) : null}
                   <time
                     dateTime={n.createdAt}
                     title={formatIst(n.createdAt)}
@@ -165,6 +205,9 @@ function MyNotifications({
                     <span className="sr-only">{t('Unread')}</span>
                   </span>
                 ) : null}
+                {n.link ? (
+                  <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+                ) : null}
               </button>
             </li>
           ))}
@@ -175,7 +218,7 @@ function MyNotifications({
 }
 
 /** The latest audit entries — unchanged behaviour from before, now a tab. */
-function ActivityFeed() {
+export function ActivityFeed({ full = false }: { full?: boolean }) {
   const { data: boot } = useBootstrap();
   const q = useAudit({}, 8, true);
   const [seen, setSeen] = useState(readSeen);
@@ -204,7 +247,7 @@ function ActivityFeed() {
 
   return (
     <>
-      <div className="max-h-[60vh] overflow-y-auto p-2" role="tabpanel">
+      <div className={full ? 'p-1' : 'max-h-[60vh] overflow-y-auto p-2'} role="tabpanel">
         {q.isLoading ? (
           <div className="flex flex-col gap-2 p-2">
             {Array.from({ length: 4 }, (_, i) => (
@@ -242,7 +285,7 @@ function ActivityFeed() {
           </ol>
         )}
       </div>
-      <Popover.Close asChild>
+      {full ? (
         <Link
           to="/audit"
           onClick={markSeen}
@@ -250,7 +293,17 @@ function ActivityFeed() {
         >
           Open audit log
         </Link>
-      </Popover.Close>
+      ) : (
+        <Popover.Close asChild>
+          <Link
+            to="/audit"
+            onClick={markSeen}
+            className="border-t border-border px-4 py-3 text-center text-sm text-muted hover:bg-surface-2 hover:text-text"
+          >
+            Open audit log
+          </Link>
+        </Popover.Close>
+      )}
     </>
   );
 }

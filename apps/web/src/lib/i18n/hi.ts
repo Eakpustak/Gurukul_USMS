@@ -312,6 +312,8 @@ const hi: Record<string, string> = {
   'e.g. Dentist visit, cousin’s wedding': 'जैसे दाँत के डॉक्टर के पास जाना, रिश्तेदार की शादी',
   'Notifications, {n} unread': 'सूचनाएँ, {n} नई',
   Notifications: 'सूचनाएँ',
+  'See all notifications': 'सभी सूचनाएँ देखें',
+  'What the school sent you. Tap one to open it.': 'स्कूल ने आपको जो भेजा। खोलने के लिए किसी पर टैप करें।',
   'For you': 'आपके लिए',
   'Mark all read': 'सभी पढ़ी हुई करें',
   'You’re all caught up. Things that need you will show up here.':

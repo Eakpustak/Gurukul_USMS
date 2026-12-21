@@ -10,6 +10,7 @@ import {
   type HostelRollCall,
   type HostelOutingCreateSchema,
   type HostelRollCallSaveSchema,
+  familyLink,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { Prisma } from '../../../platform/db/index.js';
@@ -115,7 +116,7 @@ export function nightsService(ctx: PlatformContext) {
       type,
       title: title(p.firstName),
       body,
-      link: '/family',
+      link: familyLink('hostel.child', studentId),
       dedupeKey,
     });
   }

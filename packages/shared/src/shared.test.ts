@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_PERMISSIONS, PERMISSION_KEY_RE, ROLE_KEYS, SYSTEM_ROLES } from './permissions.js';
 import { LoginBodySchema, PasswordSchema } from './schemas/auth.js';
+import { NotificationLinkSchema, familyLink } from './schemas/notifications.js';
 import { ACADEMICS_PERMISSIONS, classLabel, standardLadder } from './schemas/academics.js';
 import { STUDENTS_PERMISSIONS } from './schemas/students.js';
 import { DATA_TOOLS_PERMISSIONS } from './schemas/data-tools.js';
@@ -274,5 +275,17 @@ describe('library books — ISBN', () => {
     expect(normaliseIsbn('978 93 5290 440 2')).toBe('9789352904402');
     expect(normaliseIsbn('9789352904405')).toBeNull();
     expect(normaliseIsbn('12345')).toBeNull();
+  });
+});
+
+describe('familyLink (parent notifications open the child and the card)', () => {
+  it('names the child and the card, and passes the in-app link check', () => {
+    const id = '01a294bc-7afd-74e7-8d84-c86c8de96c5e';
+    expect(familyLink('health.child', id)).toBe(`/family?child=${id}#health.child`);
+    expect(familyLink('diary.child')).toBe('/family#diary.child');
+    expect(familyLink()).toBe('/family');
+    expect(NotificationLinkSchema.safeParse(familyLink('health.child', id)).success).toBe(true);
+    expect(NotificationLinkSchema.safeParse('//evil.example/x').success).toBe(false);
+    expect(NotificationLinkSchema.safeParse('https://evil.example').success).toBe(false);
   });
 });

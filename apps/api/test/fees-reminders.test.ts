@@ -152,7 +152,8 @@ describe('fees: reminders by hand', () => {
     });
     expect(n?.title).toBe('Fee reminder for Asha');
     expect(n?.body).toContain('₹12,000 is overdue (Term 1');
-    expect(n?.link).toBe('/family');
+    // Opens the parent home on this child's Fees card.
+    expect(n?.link).toBe(`/family?child=${kids.Asha}#fees.child`);
     const d = (await api('GET', '/fees/reports/defaulters', acc)).json();
     expect(
       d.data.find((r: { studentId: string }) => r.studentId === kids.Asha).lastRemindedAt,
