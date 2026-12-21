@@ -56,7 +56,7 @@ Replace the staff-room notice board and the WhatsApp forward. The office or the 
 
 **In (slice 6, SMS delivery reports):**
 
-- The delivery log shows **Delivered** or **Not delivered** (with the provider's reason) for each SMS once the provider reports back, and the message shows _n_ delivered / _m_ not delivered; the log can be filtered by them.
+- The delivery log shows **Delivered** or **Not delivered** (with the provider's reason) for each SMS once the provider reports back, and the message shows _n_ delivered / _m_ not delivered; the log can be filtered by them. The message page shows an SMS's text with fixed slots filled in and per-child slots by name (for example `[Child's first name]`), never `{#var#}`; long logs show a part at a time.
 - Works with any gateway: each SMS is sent with a `ref` and a signed `callbackUrl`, and the gateway (or a small relay in front of the provider) posts the provider's report there. Needs `PUBLIC_API_URL` on the server; without it messages show only Sent, as before.
 
 **Out (for now):** schools buying packs online, invoices for credit packs (recorded only), email delivery reports, sending undelivered ones again, student audiences and individual targeting, attachments (`core.files`), rich text, scheduled publishing, acknowledgement with versions (P1), WhatsApp, staff messages, PTM, emergency alert.
