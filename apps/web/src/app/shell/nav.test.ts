@@ -104,6 +104,13 @@ describe('phone bar (UX-006)', () => {
     expect(barOf(as('teacher', ['diary']))).toEqual(['Home', 'Attendance', 'Homework', 'Notices']);
     expect(barOf(as('parent', ['diary', 'homework']))).toEqual(['Home', 'Notices', 'Events']);
   });
+  it("opens a parent's Diary and Homework on pages of their own, not down the home (#87)", () => {
+    const cards = cardNav(clientModules, as('parent'));
+    expect(cards.map((c) => [c.label, c.to, c.hash])).toEqual([
+      ['Diary', '/family/diary.child', undefined],
+      ['Homework', '/family/homework.child', undefined],
+    ]);
+  });
 });
 
 describe('menu groups (UX-005)', () => {
