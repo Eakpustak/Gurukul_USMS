@@ -1,10 +1,5 @@
 import { z } from 'zod';
-
-export const DATA_TOOLS_PERMISSIONS = {
-  importCreate: 'data-tools:import:create',
-  importCommit: 'data-tools:import:commit',
-  jobRead: 'data-tools:job:read',
-} as const;
+export { DATA_TOOLS_PERMISSIONS } from '../permission-keys/data-tools.js';
 
 /** Limits for synchronous imports (spec §2.3). Bigger files will move to a background job. */
 export const IMPORT_LIMITS = { maxBytes: 2 * 1024 * 1024, maxRows: 2000 } as const;

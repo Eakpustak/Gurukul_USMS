@@ -1,14 +1,5 @@
 import { z } from 'zod';
-
-/** Library: digital resources (docs/modules/library.md). */
-export const LIBRARY_PERMISSIONS = {
-  /** See published material (and drafts you may manage). */
-  read: 'library:resource:read',
-  /** Add, change, publish, archive (teachers: own sections and subjects). */
-  manage: 'library:resource:manage',
-  /** A parent's view of their child's class material. */
-  childRead: 'library:child:read',
-} as const;
+export { LIBRARY_PERMISSIONS } from '../permission-keys/library.js';
 
 export const LIBRARY_CATEGORIES = [
   'notes',

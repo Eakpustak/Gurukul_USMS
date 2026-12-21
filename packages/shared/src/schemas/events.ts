@@ -1,13 +1,7 @@
 import { z } from 'zod';
 import { HOLIDAY_TYPES } from './calendar.js';
 import { IsoDateSchema } from './settings.js';
-
-export const EVENTS_PERMISSIONS = {
-  /** See the school's events (parents: those for everyone). */
-  read: 'events:event:read',
-  /** Add, change and remove events. */
-  manage: 'events:event:manage',
-} as const;
+export { EVENTS_PERMISSIONS } from '../permission-keys/events.js';
 
 export const EVENT_CATEGORIES = [
   'ptm',

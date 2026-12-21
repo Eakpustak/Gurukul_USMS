@@ -1,20 +1,7 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
 import { IndianMobileSchema } from './students.js';
-
-/** Transport (docs/modules/transport.md). */
-export const TRANSPORT_PERMISSIONS = {
-  /** See routes, stops, vehicles and fares (principal, office, accountant, transport in-charge). */
-  read: 'transport:route:read',
-  /** Keep routes, stops and vehicles (principal, office, transport in-charge). */
-  manage: 'transport:route:manage',
-  /** Choose the fare rule and set fares (principal, accountant). */
-  fares: 'transport:fare:manage',
-  /** Add a student beyond the vehicle's seats, with a reason (principal). */
-  seats: 'transport:seats:override',
-  /** A parent sees their own child's route, stop, times, vehicle and attendant (own-children). */
-  childRead: 'transport:child:read',
-} as const;
+export { TRANSPORT_PERMISSIONS } from '../permission-keys/transport.js';
 
 export const FARE_BASES = ['stop', 'route', 'flat'] as const;
 export type FareBasis = (typeof FARE_BASES)[number];

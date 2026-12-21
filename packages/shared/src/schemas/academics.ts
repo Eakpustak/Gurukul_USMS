@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import { ClassSubjectSchema } from './subjects.js';
-
-export const ACADEMICS_PERMISSIONS = {
-  classRead: 'academics:class:read',
-  classManage: 'academics:class:manage',
-} as const;
+export { ACADEMICS_PERMISSIONS } from '../permission-keys/academics.js';
 
 export const STREAMS = ['science', 'commerce', 'arts'] as const;
 export type Stream = (typeof STREAMS)[number];

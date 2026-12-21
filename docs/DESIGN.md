@@ -184,4 +184,4 @@ Receipts, report cards, ID cards, certificates use **PrintLayout**: school lette
 - Icons: **lucide-react** (consistent 1.5 px stroke).
 - Illustrations: simple monochrome line SVGs (no stock cartoons of children; avoid real child photos in marketing).
 - **21st.dev usage**: use as inspiration/starting point; verify each component's licence, rewrite to our tokens, and keep attribution comments. Don't ship third-party brand assets.
-- Performance budget: initial JS ≤ 180 kB gz (shell), each module chunk ≤ 80 kB gz; LCP ≤ 2.5 s on 4G.
+- Performance budget: initial JS ≤ 180 kB gz (shell), each module chunk ≤ 80 kB gz; LCP ≤ 2.5 s on 4G. Measured 2026-12-21: 241 kB JS + 17 kB CSS (from 293 + 17); see UX-022. Keep code a first page doesn't need out of the shell: permission keys come from `packages/shared/src/permission-keys/`, never a schema file, and big helpers (QR maker, command palette) load when used.

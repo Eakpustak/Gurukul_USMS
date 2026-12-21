@@ -1,17 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
-
-/** Staff leave (docs/modules/leave.md). */
-export const STAFF_LEAVE_PERMISSIONS = {
-  /** See leave requests and balances (staff: their own). */
-  read: 'leave:request:read',
-  /** Ask for leave (staff: for themselves; office: for anyone). */
-  apply: 'leave:request:apply',
-  /** Approve or decline leave, cancel approved leave (principal). */
-  approve: 'leave:request:approve',
-  /** Set up the school's leave types and yearly days. */
-  typeManage: 'leave:type:manage',
-} as const;
+export { STAFF_LEAVE_PERMISSIONS } from '../permission-keys/leave.js';
 
 export const STAFF_LEAVE_STATUSES = ['pending', 'approved', 'declined', 'cancelled'] as const;
 export type StaffLeaveStatus = (typeof STAFF_LEAVE_STATUSES)[number];

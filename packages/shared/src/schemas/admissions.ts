@@ -9,18 +9,7 @@ import {
   personName,
   todayIst,
 } from './students.js';
-
-/** Admissions (docs/modules/admissions.md). */
-export const ADMISSIONS_PERMISSIONS = {
-  /** See the admissions register (principal, office). */
-  read: 'admissions:application:read',
-  /** Record enquiries and applications, edit them and move them between stages. */
-  write: 'admissions:application:write',
-  /** Set seats and the test stage per class, and offer beyond the seats (principal). */
-  seats: 'admissions:seats:manage',
-  /** Turn the public online form on or off and set its year, intro and consent text (principal). */
-  form: 'admissions:form:manage',
-} as const;
+export { ADMISSIONS_PERMISSIONS } from '../permission-keys/admissions.js';
 
 /** Stages an application goes through (admissions.md §13 (2), (5), (12)). */
 export const ADMISSION_STAGES = [

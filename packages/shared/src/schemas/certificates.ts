@@ -1,15 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
-
-/** Certificates (docs/modules/certificates.md). */
-export const CERTIFICATES_PERMISSIONS = {
-  /** See the register of certificates (principal, office). */
-  read: 'certificates:certificate:read',
-  /** Prepare a certificate for the principal (principal, office). */
-  request: 'certificates:certificate:request',
-  /** Issue, decline and cancel certificates (principal). */
-  approve: 'certificates:certificate:approve',
-} as const;
+export { CERTIFICATES_PERMISSIONS } from '../permission-keys/certificates.js';
 
 export const CERTIFICATE_TYPES = ['bonafide', 'character', 'tc', 'fee'] as const;
 export type CertificateType = (typeof CERTIFICATE_TYPES)[number];

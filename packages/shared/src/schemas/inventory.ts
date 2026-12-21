@@ -1,19 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
-
-/** Inventory (docs/modules/inventory.md): store items and stock, write-offs, asset register. */
-export const INVENTORY_PERMISSIONS = {
-  /** See store items, stock and movements. */
-  stockRead: 'inventory:stock:read',
-  /** Add items, take stock in, issue, count stock. */
-  stockManage: 'inventory:stock:manage',
-  /** Approve or refuse write-offs: stock lost in a count, assets disposed of (§13 (5)). */
-  writeOffApprove: 'inventory:writeoff:approve',
-  /** See the asset register. */
-  assetRead: 'inventory:asset:read',
-  /** Add assets, move them, change custodian and condition, ask to dispose. */
-  assetManage: 'inventory:asset:manage',
-} as const;
+export { INVENTORY_PERMISSIONS } from '../permission-keys/inventory.js';
 
 const squash = (s: string) => s.trim().replace(/\s+/g, ' ');
 const text = (min: number, max: number, msg = 'Required') =>

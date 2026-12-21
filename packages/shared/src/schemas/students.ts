@@ -1,16 +1,6 @@
 import { z } from 'zod';
 import { IsoDateSchema } from './settings.js';
-
-export const STUDENTS_PERMISSIONS = {
-  studentRead: 'students:student:read',
-  studentManage: 'students:student:manage',
-  correctionCreate: 'students:correction:create',
-  correctionReview: 'students:correction:review',
-  /** Turn the parent app on or off for a guardian (office). */
-  guardianAccess: 'students:guardian:access',
-  /** Parents: see the children linked to them. */
-  childRead: 'students:child:read',
-} as const;
+export { STUDENTS_PERMISSIONS } from '../permission-keys/students.js';
 
 export const GENDERS = ['male', 'female', 'other'] as const;
 export const GENDER_LABEL: Record<(typeof GENDERS)[number], string> = {

@@ -1,18 +1,7 @@
 import { z } from 'zod';
 import { LIBRARY_CATEGORIES } from './library.js';
 import { IsoDateSchema } from './settings.js';
-
-/** Homework (docs/modules/homework.md). */
-export const HOMEWORK_PERMISSIONS = {
-  /** See homework (teachers: their own sections). */
-  read: 'homework:homework:read',
-  /** Set, change and remove homework (teachers: own subject in own sections; class teacher: own section). */
-  manage: 'homework:homework:manage',
-  /** A parent's view of their child's homework. */
-  childRead: 'homework:homework:child-read',
-  /** A parent hands in their child's homework (slice 2). */
-  handIn: 'homework:hand-in:submit',
-} as const;
+export { HOMEWORK_PERMISSIONS } from '../permission-keys/homework.js';
 
 /** How far back the parent card looks for homework already due. */
 export const HOMEWORK_PARENT_PAST_DAYS = 14;

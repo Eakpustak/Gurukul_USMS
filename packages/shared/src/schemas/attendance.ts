@@ -1,22 +1,7 @@
 import { z } from 'zod';
 import { CORRECTION_STATUSES } from './corrections.js';
 import { IsoDateSchema } from './settings.js';
-
-export const ATTENDANCE_PERMISSIONS = {
-  read: 'attendance:session:read',
-  /** Take or change today's attendance. */
-  mark: 'attendance:session:mark',
-  /** Change a past day — reason required, audited. */
-  amend: 'attendance:session:amend',
-  /** A parent's view of their own children's attendance (scope own-children). */
-  childRead: 'attendance:child:read',
-  /** A parent asks for leave for their own child. */
-  leaveRequest: 'attendance:leave:request',
-  /** Approve or reject leave requests (own-class: own sections). */
-  leaveReview: 'attendance:leave:review',
-  /** Ask the office to change a past, already marked day (own-class: own sections). */
-  correctionRequest: 'attendance:correction:request',
-} as const;
+export { ATTENDANCE_PERMISSIONS } from '../permission-keys/attendance.js';
 
 export const ATTENDANCE_FLAGS = {
   /** In-app alert to a child's parents when the child is marked absent today. */

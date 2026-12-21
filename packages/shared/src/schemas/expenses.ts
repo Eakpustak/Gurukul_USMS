@@ -1,15 +1,7 @@
 import { z } from 'zod';
 import { MonthSchema } from './attendance.js';
 import { PhotoUploadSchema } from './students.js';
-
-/** Expenses (Phase 8, docs/modules/expenses.md; rules decided 2026-12-18 in §13). */
-export const EXPENSES_PERMISSIONS = {
-  read: 'expenses:expense:read',
-  record: 'expenses:expense:record',
-  approve: 'expenses:expense:approve',
-  categoryManage: 'expenses:category:manage',
-  settingsManage: 'expenses:settings:manage',
-} as const;
+export { EXPENSES_PERMISSIONS } from '../permission-keys/expenses.js';
 
 export const EXPENSE_MODES = ['cash', 'bank', 'upi', 'cheque'] as const;
 export type ExpenseMode = (typeof EXPENSE_MODES)[number];

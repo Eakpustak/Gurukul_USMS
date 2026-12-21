@@ -168,6 +168,14 @@ Headless Chrome over the demo school (`tools/ui-audit`), 111 routes as a role th
 - Small targets under 24 px left at 360: phone numbers and small links inside text on the parent home, the dashboard and a staff profile (inline, allowed).
 - Not done here: axe (no `axe.min.js` on this machine, so M12 has to bring one), a real phone, the Android app.
 
+## First load (M12, 2026-12-21)
+
+- Measured: production build, gzip -9 of every file `index.html` loads. Before 310 kB (main file 194), now 257.5 kB (main 154.5): JS 241, CSS 17. The limit in DESIGN.md is 180 kB of JS.
+- What moved: the 29 permission lists left the schema files (`packages/shared/src/permission-keys/`, re-exported so no import changed); the QR maker loads when a two-step code is drawn; the command palette (cmdk) the first time it opens.
+- Tried and dropped: telling the bundler Zod's builders are pure (main smaller, total larger: 315 kB).
+- Left: React DOM (~60 kB), Zod (25 kB, used by sign-in, password and colour checks), router, query, toasts, icons, the sign-in page.
+- Checks: shared 117 tests, web 115, API types, API module and RBAC tests 17, boundaries. axe not run yet (no axe on this machine).
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.
