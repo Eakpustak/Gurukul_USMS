@@ -12,9 +12,10 @@ import {
   cn,
   toast,
   PageHeader,
-  DateInput,
+  Segmented,
   TableScroll,
 } from '@usms/ui';
+import { DayPicker } from '../../../lib/DayPicker';
 import { downloadFile } from '../../../lib/documents';
 import { useSaveStaffDay, useStaffDay, useStaffMonth } from '../api';
 
@@ -34,26 +35,15 @@ export default function StaffAttendancePage() {
         The office marks staff each school day; approved leave fills in by itself. A record only —
         pay changes only through leave without pay.
       </PageHeader>
-      <nav aria-label="Staff attendance" className="flex gap-1 border-b border-border">
-        {(
-          [
-            ['day', 'Day'],
-            ['month', 'Month'],
-          ] as const
-        ).map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setView(k)}
-            className={cn(
-              '-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted hover:text-text',
-              view === k && 'border-brand font-medium text-text',
-            )}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <Segmented
+        label="Show"
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'day', label: 'Day' },
+          { value: 'month', label: 'Month' },
+        ]}
+      />
       {view === 'day' ? <DayView /> : <MonthView />}
     </div>
   );
@@ -64,13 +54,7 @@ function DayView() {
   const day = useStaffDay(date);
   return (
     <>
-      <DateInput
-        aria-label="Date"
-        className="w-44"
-        max={todayIst()}
-        value={date}
-        onChange={(iso) => iso && setDate(iso)}
-      />
+      <DayPicker value={date} today={todayIst()} max={todayIst()} onChange={setDate} />
       {day.isError ? (
         <ErrorState detail={day.error.message} onRetry={() => void day.refetch()} />
       ) : !day.data ? (

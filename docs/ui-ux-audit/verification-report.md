@@ -124,6 +124,12 @@ No student was admitted, promoted or changed in this check, and no correction wa
 - Web tests 113 of 113, types and lint clean.
 - Not checked: no browser run this time (no dev server or database was running); a real phone.
 
+## People and payroll (M9, sixth group, 2026-12-21)
+
+- Payroll's tabs, headers and phone cards came with M8b; the service book already had the shared header. Staff and Staff leave get `PageHeader`; Staff leave's four views become `PageTabs` with `?tab=` (they were filters); Staff attendance's hand-made Day / Month strip, which arrow keys didn't reach, becomes `Segmented`, and its day `lib/DayPicker`.
+- The staff profile keeps its own header with the photo; its title already has the shared size.
+- Web tests 113 of 113, types and lint clean. No browser run (no dev server or database running); not on a real phone.
+
 ## Not done
 
 - Android phone or emulator, screen reader, landscape, Safari and Firefox.
