@@ -289,6 +289,10 @@ export function LoginPage() {
           © EakPustak ·{' '}
           <Link to="/privacy-policy" className="underline underline-offset-2 hover:text-text">
             Privacy policy
+          </Link>{' '}
+          ·{' '}
+          <Link to="/terms" className="underline underline-offset-2 hover:text-text">
+            Terms
           </Link>
         </p>
       </section>

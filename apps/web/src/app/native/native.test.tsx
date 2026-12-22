@@ -98,12 +98,14 @@ describe('choosing a school', () => {
     expect(await screen.findByText('Green Valley')).toBeTruthy();
   });
 
-  it('opens the privacy policy in the phone’s browser, before any school is chosen', () => {
+  it('opens the privacy policy and terms in the phone’s browser, before any school is chosen', () => {
     const browser = vi.fn(async () => undefined);
     setDevice({ save() {}, open: async () => {}, print() {}, page() {}, browser });
     show();
     fireEvent.click(screen.getByRole('link', { name: 'Privacy policy' }));
     expect(browser).toHaveBeenCalledWith(expect.stringMatching(/\/privacy-policy$/));
+    fireEvent.click(screen.getByRole('link', { name: 'Terms' }));
+    expect(browser).toHaveBeenCalledWith(expect.stringMatching(/\/terms$/));
   });
 
   it('keeps nothing of a school after changing it, except light or dark', () => {

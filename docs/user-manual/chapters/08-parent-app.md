@@ -68,6 +68,6 @@ When the teacher has checked it, you're told and the homework shows the teacher'
 
 A parent can delete their own account at any time: tap your initials at the top right → **Delete account**, or the page `/delete-account` at your school's address. They sign in again first, so nobody else can do it.
 
-The **privacy policy** says what Gurukul keeps and why, who else handles it, for how long, and who to ask. It is open to everyone at `/privacy-policy` at your school's address, and linked from the sign-in page, the profile and the app's first screen.
+The **privacy policy** says what Gurukul keeps and why, who else handles it, for how long, and who to ask. It is open to everyone at `/privacy-policy` at your school's address, and linked from the sign-in page, the profile and the app's first screen. The **terms of service** (`/terms`), linked from the same places, say how Gurukul may be used, that fees are paid to the school, and who to ask.
 
 Their sign-in, notifications and devices are removed. The child's school record stays with you, with the parent's contact details, the fee receipts and the consents. On the student's profile the parent app shows as off, and the office can turn it on again.
