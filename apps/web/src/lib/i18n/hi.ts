@@ -477,5 +477,111 @@ const hi: Record<string, string> = {
   'Google sign-in couldn’t load. Check your connection, or sign in another way.':
     'Google साइन इन नहीं खुला। इंटरनेट जाँचें, या दूसरे तरीके से साइन इन करें।',
   or: 'या',
+  // Errors from the server (server-texts.ts)
+  'Email or password is incorrect.': 'ईमेल या पासवर्ड गलत है।',
+  'No login at this school uses that Google account. Sign in another way, or ask the school office.':
+    'इस स्कूल में कोई लॉगिन इस Google खाते से नहीं जुड़ा है। दूसरे तरीके से साइन इन करें, या स्कूल ऑफ़िस से पूछें।',
+  'That code is wrong or has expired. Ask for a new one.':
+    'यह कोड गलत है या इसका समय निकल गया। नया कोड माँगें।',
+  'Sign-in with a mobile number is off for this school.': 'इस स्कूल में मोबाइल नंबर से साइन इन बंद है।',
+  'Sign-in with an email code is off for this school.': 'इस स्कूल में ईमेल कोड से साइन इन बंद है।',
+  "Text messages aren't set up yet. Ask the school office.": 'SMS अभी चालू नहीं हैं। स्कूल ऑफ़िस से पूछें।',
+  "Email isn't set up yet. Ask the school office.": 'ईमेल अभी चालू नहीं है। स्कूल ऑफ़िस से पूछें।',
+  'Google sign-in is off for this school.': 'इस स्कूल में Google से साइन इन बंद है।',
+  'Google sign-in didn’t go through. Try again.': 'Google से साइन इन नहीं हुआ। फिर कोशिश करें।',
+  'Your session has ended. Sign in again.': 'आपका सत्र खत्म हो गया। फिर साइन इन करें।',
+  'Your session has expired. Sign in again.': 'आपके सत्र का समय निकल गया। फिर साइन इन करें।',
+  'Your current password is not right.': 'आपका मौजूदा पासवर्ड सही नहीं है।',
+  'Choose your own password to continue.': 'आगे बढ़ने के लिए अपना पासवर्ड चुनें।',
+  "Your school's access is paused. Contact support.":
+    'आपके स्कूल की पहुँच अभी रुकी हुई है। सहायता से संपर्क करें।',
+  'Sign in to continue.': 'आगे बढ़ने के लिए साइन इन करें।',
+  "You don't have access to this.": 'आपको यह देखने की अनुमति नहीं है।',
+  'The school is closed on all of those days.': 'उन सभी दिनों में स्कूल बंद है।',
+  'There is already a leave request for some of those days.':
+    'उनमें से कुछ दिनों के लिए छुट्टी पहले से माँगी गई है।',
+  'Only a request that is still waiting can be withdrawn.':
+    'सिर्फ़ वही अनुरोध वापस लिया जा सकता है जिस पर अभी फ़ैसला नहीं हुआ।',
+  'This request has already been decided.': 'इस अनुरोध पर फ़ैसला हो चुका है।',
+  'This homework is already handed in and can’t be changed.':
+    'यह होमवर्क जमा हो चुका है और अब बदला नहीं जा सकता।',
+  'Write an answer or add a photo or PDF before handing in.':
+    'जमा करने से पहले जवाब लिखें या फ़ोटो या PDF जोड़ें।',
+  'This page doesn’t ask parents to confirm.': 'इस पेज पर अभिभावकों से पुष्टि नहीं माँगी गई है।',
+  "The school hasn't shared health records in the app yet.":
+    'स्कूल ने अभी ऐप में स्वास्थ्य रिकॉर्ड साझा नहीं किए हैं।',
+  'A suggestion for this child is already waiting for the school nurse.':
+    'इस बच्चे का एक सुझाव पहले से स्कूल नर्स के पास रुका हुआ है।',
+  'A suggestion for this child is already waiting.': 'इस बच्चे का एक सुझाव पहले से रुका हुआ है।',
+  'Nothing was changed.': 'कुछ भी नहीं बदला गया।',
+  'This child already has an outing asked for or under way.':
+    'इस बच्चे के लिए बाहर जाने की अनुमति पहले से माँगी गई है या वह बाहर है।',
+  'This outing can no longer be cancelled.': 'इस बाहर जाने को अब रद्द नहीं किया जा सकता।',
+  'This has already been decided or cancelled.': 'इस पर फ़ैसला हो चुका है या यह रद्द हो चुका है।',
+  'The school hasn’t published a privacy notice yet.': 'स्कूल ने अभी गोपनीयता सूचना प्रकाशित नहीं की है।',
+  'The privacy notice has changed. Read the new one, then answer.':
+    'गोपनीयता सूचना बदल गई है। नई सूचना पढ़ें, फिर जवाब दें।',
+  'This student has left the school.': 'यह विद्यार्थी स्कूल छोड़ चुका है।',
+  "The school doesn't take fees online yet.": 'स्कूल अभी ऑनलाइन फ़ीस नहीं लेता।',
+  'The fees changed since you opened this page. Reload and try again.':
+    'यह पेज खोलने के बाद फ़ीस बदल गई है। पेज फिर से खोलें और कोशिश करें।',
+  'The school changed its payment gateway. Start the payment again.':
+    'स्कूल ने भुगतान का तरीका बदल दिया है। भुगतान फिर से शुरू करें।',
+  "We couldn't verify this payment.": 'हम इस भुगतान की पुष्टि नहीं कर पाए।',
+  // Notifications to parents (words(…) in the API)
+  '{name} is marked absent today': '{name} आज अनुपस्थित दर्ज हैं',
+  'If this is not right, please contact the class teacher.':
+    'अगर यह सही नहीं है, तो कृपया कक्षा शिक्षक से संपर्क करें।',
+  "{name}'s attendance today was corrected": '{name} की आज की उपस्थिति ठीक की गई',
+  'Now marked {status}.': 'अब दर्ज है: {status}।',
+  'Leave for {name} approved': '{name} की छुट्टी मंज़ूर',
+  'Leave for {name} was not approved': '{name} की छुट्टी मंज़ूर नहीं हुई',
+  'New notice: {title}': 'नई सूचना: {title}',
+  'Class diary for {section}: {date}': '{section} की कक्षा डायरी: {date}',
+  'Please confirm you’ve seen the class diary for {section}: {date}':
+    'कृपया पुष्टि करें कि आपने {section} की कक्षा डायरी देख ली है: {date}',
+  'Open it on the Class diary card and tap Seen.': 'इसे कक्षा डायरी कार्ड पर खोलें और देख लिया दबाएँ।',
+  'A note in the diary about {name}': 'डायरी में {name} के बारे में एक नोट',
+  'A note in the diary about your child': 'डायरी में आपके बच्चे के बारे में एक नोट',
+  'Open the diary to read it.': 'पढ़ने के लिए डायरी खोलें।',
+  'New event: {title}': 'नया कार्यक्रम: {title}',
+  'Event changed: {title}': 'कार्यक्रम बदला: {title}',
+  'Date sheet changed: {exam}': 'डेट शीट बदली: {exam}',
+  'Date sheet: {exam}': 'डेट शीट: {exam}',
+  '{exam} results corrected': '{exam} के परिणाम ठीक किए गए',
+  '{exam} results are out': '{exam} के परिणाम आ गए',
+  '{class}: see them in the app.': '{class}: ऐप में देखें।',
+  'Fee payment received': 'फ़ीस का भुगतान मिल गया',
+  'Fee reminder for {name}': '{name} की फ़ीस की याद',
+  "The school nurse updated {name}'s health record": 'स्कूल नर्स ने {name} का स्वास्थ्य रिकॉर्ड अपडेट किया',
+  "The school nurse didn't change {name}'s health record":
+    'स्कूल नर्स ने {name} का स्वास्थ्य रिकॉर्ड नहीं बदला',
+  'Your suggested changes are now on the record.': 'आपके सुझाए बदलाव अब रिकॉर्ड में हैं।',
+  '{name} came to the sick room': '{name} बीमार कक्ष में आए',
+  '{subject} homework checked: {mark}': '{subject} का होमवर्क जाँचा गया: {mark}',
+  '{subject} homework sent back to redo': '{subject} का होमवर्क दोबारा करने के लिए लौटाया गया',
+  '{subject} homework: {title}': '{subject} होमवर्क: {title}',
+  '{name} was not at the hostel roll-call tonight': '{name} आज रात हॉस्टल की हाज़िरी में नहीं थे',
+  'The warden is looking into it. Please call the school if you know where your child is.':
+    'वार्डन इसे देख रहे हैं। अगर आपको पता है कि आपका बच्चा कहाँ है, तो कृपया स्कूल को फ़ोन करें।',
+  "{name}'s home visit is approved": '{name} का घर जाना मंज़ूर है',
+  "{name}'s outing is approved": '{name} का बाहर जाना मंज़ूर है',
+  "{name}'s home visit was not approved": '{name} का घर जाना मंज़ूर नहीं हुआ',
+  "{name}'s outing was not approved": '{name} का बाहर जाना मंज़ूर नहीं हुआ',
+  '{name} has left the hostel with {person}': '{name} {person} के साथ हॉस्टल से गए हैं',
+  '{name} is back in the hostel (late)': '{name} हॉस्टल लौट आए हैं (देर से)',
+  '{name} is back in the hostel': '{name} हॉस्टल लौट आए हैं',
+  'Library book overdue: {book} ({name})': 'लाइब्रेरी की किताब लौटाने में देर: {book} ({name})',
+  'Library book overdue: {book}': 'लाइब्रेरी की किताब लौटाने में देर: {book}',
+  '{name} may leave school early with {person} ({relation})':
+    '{name} {person} ({relation}) के साथ स्कूल से जल्दी जा सकते हैं',
+  "Reason: {reason}. Tell the school at once if you didn't expect this.":
+    'कारण: {reason}। अगर आपको इसकी उम्मीद नहीं थी, तो तुरंत स्कूल को बताएँ।',
+  '{person} ({relation}) can now collect {name}': '{person} ({relation}) अब {name} को ले जा सकते हैं',
+  '{person} can no longer collect {name}': '{person} अब {name} को नहीं ले जा सकते',
+  'The school added them to the list of people who may collect your child. Tell the office if this is wrong.':
+    'स्कूल ने उन्हें आपके बच्चे को ले जाने वालों की सूची में जोड़ा है। अगर यह गलत है, तो ऑफ़िस को बताएँ।',
+  'The school removed them from the list of people who may collect your child.':
+    'स्कूल ने उन्हें आपके बच्चे को ले जाने वालों की सूची से हटा दिया है।',
 };
 export default hi;

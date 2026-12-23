@@ -16,6 +16,9 @@ model Notification {
   link      String?
   /// Ids only — never personal values.
   data      Json      @default("{}")
+  /// @pii The English pattern and its values ({ title, body }: { key, vars, labels }), for the
+  /// parent's language (docs/I18N.md). Same names as title / body; null when sent as plain text.
+  text      Json?
   /// Same key for the same user → stored once.
   dedupeKey String?   @map("dedupe_key")
   readAt    DateTime? @map("read_at") @db.Timestamptz

@@ -11,13 +11,14 @@ import {
   type HostelOutingCreateSchema,
   type HostelRollCallSaveSchema,
   familyLink,
+  type NotificationWords,
 } from '@usms/shared';
 import type { z } from 'zod';
 import type { Prisma } from '../../../platform/db/index.js';
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { usersWithPermission } from '../../core-rbac/index.js';
 import {
   isGuardianOf,
@@ -105,8 +106,8 @@ export function nightsService(ctx: PlatformContext) {
     tx: Prisma.TransactionClient,
     studentId: string,
     type: string,
-    title: (firstName: string) => string,
-    body: string | null,
+    title: (firstName: string) => NotificationWords,
+    body: string | NotificationWords | null,
     dedupeKey: string,
   ) {
     const [p] = await parentLogins(db, [studentId]);
@@ -251,8 +252,10 @@ export function nightsService(ctx: PlatformContext) {
               tx,
               id,
               'hostel.rollcall.absent',
-              (n) => `${n} was not at the hostel roll-call tonight`,
-              'The warden is looking into it. Please call the school if you know where your child is.',
+              (n) => words('{name} was not at the hostel roll-call tonight', { name: n }),
+              words(
+                'The warden is looking into it. Please call the school if you know where your child is.',
+              ),
               `hostel.rollcall.absent:${rc.id}:${id}`,
             );
         }
@@ -352,7 +355,13 @@ export function nightsService(ctx: PlatformContext) {
             tx,
             b.studentId,
             'hostel.outing.approved',
-            (n) => `${n}'s ${b.kind === 'home' ? 'home visit' : 'outing'} is approved`,
+            (n) =>
+              words(
+                b.kind === 'home'
+                  ? "{name}'s home visit is approved"
+                  : "{name}'s outing is approved",
+                { name: n },
+              ),
             `Leaves ${when(leaves)}, back by ${when(returns)}. Only people on your child's pickup list can take them.`,
             `hostel.outing.approved:${row.id}`,
           );
@@ -404,7 +413,16 @@ export function nightsService(ctx: PlatformContext) {
           r.studentId,
           `hostel.outing.${status}`,
           (n) =>
-            `${n}'s ${r.kind === 'home' ? 'home visit' : 'outing'} ${status === 'approved' ? 'is approved' : 'was not approved'}`,
+            words(
+              r.kind === 'home'
+                ? status === 'approved'
+                  ? "{name}'s home visit is approved"
+                  : "{name}'s home visit was not approved"
+                : status === 'approved'
+                  ? "{name}'s outing is approved"
+                  : "{name}'s outing was not approved",
+              { name: n },
+            ),
           status === 'approved'
             ? `Leaves ${when(r.leavesAt)}, back by ${when(r.returnsBy)}.${note ? ` ${note}` : ''}`
             : note,
@@ -462,7 +480,7 @@ export function nightsService(ctx: PlatformContext) {
           tx,
           r.studentId,
           'hostel.outing.out',
-          (n) => `${n} has left the hostel with ${handedTo}`,
+          (n) => words('{name} has left the hostel with {person}', { name: n, person: handedTo }),
           `Back by ${when(r.returnsBy)}.`,
           `hostel.outing.out:${id}`,
         );
@@ -496,7 +514,10 @@ export function nightsService(ctx: PlatformContext) {
           tx,
           r.studentId,
           'hostel.outing.returned',
-          (n) => `${n} is back in the hostel${late ? ' (late)' : ''}`,
+          (n) =>
+            words(late ? '{name} is back in the hostel (late)' : '{name} is back in the hostel', {
+              name: n,
+            }),
           null,
           `hostel.outing.returned:${id}`,
         );

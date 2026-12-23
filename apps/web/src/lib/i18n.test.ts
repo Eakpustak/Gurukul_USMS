@@ -23,12 +23,19 @@ import { choicesOf, languageOf } from '../app/shell/LanguagePicker';
 import { chosenLanguage, rememberLanguage, setLanguage, t } from './i18n';
 import hi from './i18n/hi';
 import odia from './i18n/or';
+import { SERVER_TEXTS } from './i18n/server-texts';
 
 const sources = import.meta.glob<string>(['../**/*.ts', '../**/*.tsx', '!../**/*.test.ts'], {
   query: '?raw',
   import: 'default',
   eager: true,
 });
+
+/** The API's code, to check the server messages translated here still exist. */
+const apiSources = import.meta.glob<string>(
+  ['../../../api/src/**/*.ts', '!../../../api/src/**/*.test.ts', '!../../../api/src/generated/**'],
+  { query: '?raw', import: 'default', eager: true },
+);
 
 /** Every text given to `t('…')` in the app, and the labels that are translated by value. */
 const used = new Set<string>();
@@ -37,6 +44,37 @@ for (const [file, code] of Object.entries(sources)) {
   if (file.endsWith('/lib/i18n.ts')) continue;
   for (const m of code.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) used.add(m[1]!);
 }
+/**
+ * The patterns the API passes to `words(…)` for parents' notifications: every quoted text with a
+ * space in it up to the call's values, so both arms of a `cond ? 'A' : 'B'` count.
+ */
+function notificationPatterns(code: string): string[] {
+  const found: string[] = [];
+  for (const m of code.matchAll(/\bwords\(/g)) {
+    let depth = 0;
+    let quote = '';
+    let lit = '';
+    for (let i = m.index + m[0].length; i < code.length; i++) {
+      const c = code[i]!;
+      if (quote) {
+        if (c === '\\') lit += code[++i];
+        else if (c === quote) {
+          if (lit.includes(' ')) found.push(lit);
+          quote = '';
+        } else lit += c;
+      } else if (c === "'" || c === '"') {
+        quote = c;
+        lit = '';
+      } else if (c === '(') depth++;
+      else if (c === ')' && depth-- === 0) break;
+      else if (c === ',' && depth === 0 && /^\s*[{[]/.test(code.slice(i + 1))) break;
+    }
+  }
+  return found;
+}
+for (const text of SERVER_TEXTS) used.add(text);
+for (const code of Object.values(apiSources))
+  for (const key of notificationPatterns(code)) used.add(key);
 for (const theme of THEMES) used.add(theme.label);
 for (const page of ['Dashboard', 'Notices', 'Events']) used.add(page);
 for (const labels of [
@@ -72,6 +110,22 @@ describe('parent app languages', () => {
     localStorage.setItem('usms.lang', 'fr');
     expect(chosenLanguage()).toBeNull();
     localStorage.removeItem('usms.lang');
+  });
+  it('translates only server messages the API still sends word for word', () => {
+    const api = Object.values(apiSources).join('\n');
+    const quoted = (text: string) =>
+      [`'${text.replace(/'/g, "\\'")}'`, `"${text}"`].some((q) => api.includes(q));
+    expect(SERVER_TEXTS.filter((text) => !quoted(text))).toEqual([]);
+  });
+  it('finds the notification patterns the API sends to parents', () => {
+    expect(
+      notificationPatterns(
+        "title: words(late ? '{name} is back (late)' : '{name} is back', { name }),\nbody: words('Plain one.')",
+      ),
+    ).toEqual(['{name} is back (late)', '{name} is back', 'Plain one.']);
+    const all = Object.values(apiSources).flatMap(notificationPatterns);
+    expect(all).toContain('{name} is marked absent today');
+    expect(all.length).toBeGreaterThan(40);
   });
   it('finds the texts in the code', () => {
     expect(used.size).toBeGreaterThan(200);

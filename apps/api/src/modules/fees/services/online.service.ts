@@ -23,7 +23,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { tenant } from '../../../platform/tenant.js';
 import { getSchoolContact, listAcademicYears } from '../../core-settings/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { guardianContact, isGuardianOf, studentsInYear } from '../../students/index.js';
 import { GatewayError, type GatewayEvent, type PaymentGateway } from '../integrations/index.js';
 import { finesRepo } from '../repo/fines.repo.js';
@@ -261,7 +261,7 @@ export function onlineService(ctx: PlatformContext) {
       await notify(tx, {
         userIds: [o.userId!],
         type: 'fees.paid_online',
-        title: 'Fee payment received',
+        title: words('Fee payment received'),
         body: `Receipt ${payment.receiptNo} for ${(o.installments as string[]).join(', ')}.`,
         link: `/family/receipts/${o.studentId}/${payment.id}`,
         dedupeKey: `fees.paid_online:${o.id}`,

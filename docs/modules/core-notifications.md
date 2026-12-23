@@ -42,7 +42,7 @@ One inbox per person for things that need their attention ("a correction request
 
 ## 5. Data
 
-**`notifications`**: `id`, `school_id`, `user_id` → users (cascade), `type` (e.g. `students.correction.requested`), `title` (≤ 120), `body` (≤ 500, optional), `link` (in-app path, optional), `data` jsonb (ids only), `dedupe_key` (optional), `read_at`, `created_at`.
+**`notifications`**: `id`, `school_id`, `user_id` → users (cascade), `type` (e.g. `students.correction.requested`), `title` (≤ 120), `body` (≤ 500, optional), `link` (in-app path, optional), `data` jsonb (ids only), `text` jsonb (optional: `{ title, body }` as `{ key, vars, labels }` patterns, so the parent app can show the line in the parent's language; may hold the same names as the title), `dedupe_key` (optional), `read_at`, `created_at`.
 
 - Unique `(user_id, dedupe_key)`.
 - Index `(user_id, created_at desc)`, plus a partial index on unread rows.
@@ -66,6 +66,8 @@ Sign-in only. Every route works on the caller's own inbox (`own-record` by const
 | `PUT /api/v1/notifications/phone`        | `{ token }`; app sign-ins only, else 409                        |
 
 SSE event `notification` `{ unread }` goes to the recipients' own connections only.
+
+**Parents' language (`docs/I18N.md` slice 6).** A notification to parents passes `title` / `body` as `words('{name} is marked absent today', { name })` instead of finished text (public API `words`, `fillWords`). `notify()` still stores the English in `title` / `body` and keeps the pattern in `text`, which `GET /notifications` returns; the app shows it with `titleOf` / `bodyOf` (`apps/web/src/lib/notification-text.ts`). `labels` names blanks holding English labels (a status, a mark) that are translated too. Every pattern must be in both parent dictionaries; `i18n.test.ts` finds them in the API. Staff notifications stay plain English. Lines the school wrote (a notice title, a teacher's note, a reason) and dates inside a pattern stay as written. The locked-phone line of a push is in the parent's language when the school has it on (`PUSH_TRANSLATIONS` in `push-text.ts`).
 
 ## 7. Permissions
 

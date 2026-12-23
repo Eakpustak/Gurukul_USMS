@@ -25,7 +25,7 @@ import type {
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses, sectionSubjects } from '../../academics/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { linkableResource, linkedResources } from '../../library/index.js';
@@ -397,8 +397,11 @@ export function homeworkService(ctx: PlatformContext) {
         const told = await notify(tx, {
           userIds: parents,
           type: 'homework.homework.set',
-          title: `${created.subject.name} homework: ${created.title}`,
-          body: `Due ${day(body.dueOn)}`,
+          title: words('{subject} homework: {title}', {
+            subject: created.subject.name,
+            title: created.title,
+          }),
+          body: words('Due {date}', { date: day(body.dueOn) }),
           link: familyLink('homework.child'),
           data: { homeworkId: created.id },
           dedupeKey: `homework.set:${created.id}`,

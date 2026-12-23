@@ -20,7 +20,7 @@ import type {
   Tx,
 } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { isGuardianOf, parentLogins, placements, sectionRoster } from '../../students/index.js';
 import {
@@ -341,7 +341,11 @@ export function handInsService(ctx: PlatformContext) {
         const told = await notify(tx, {
           userIds: parents,
           type: 'homework.hand_in.reviewed',
-          title: `${hw.subject.name} homework checked: ${HOMEWORK_MARK_LABEL[body.mark]}`,
+          title: words(
+            '{subject} homework checked: {mark}',
+            { subject: hw.subject.name, mark: HOMEWORK_MARK_LABEL[body.mark] },
+            ['mark'],
+          ),
           body: hw.title,
           link: familyLink('homework.child', studentId),
           data: { homeworkId: hw.id, studentId },
@@ -389,7 +393,7 @@ export function handInsService(ctx: PlatformContext) {
         const told = await notify(tx, {
           userIds: parents,
           type: 'homework.hand_in.returned',
-          title: `${hw.subject.name} homework sent back to redo`,
+          title: words('{subject} homework sent back to redo', { subject: hw.subject.name }),
           body: note,
           link: familyLink('homework.child', studentId),
           data: { homeworkId: hw.id, studentId },
