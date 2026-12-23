@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../../lib/i18n';
 
 /** The slice of Google Identity Services we use (https://accounts.google.com/gsi/client). */
 interface Gsi {
@@ -104,7 +105,7 @@ export function GoogleButton({
   if (failed) {
     return (
       <p className="text-center text-[0.929rem] text-muted">
-        Google sign-in couldn’t load. Check your connection, or sign in another way.
+        {t('Google sign-in couldn’t load. Check your connection, or sign in another way.')}
       </p>
     );
   }
@@ -122,7 +123,7 @@ export function OrDivider() {
   return (
     <div className="flex items-center gap-3 text-[0.929rem] text-muted" aria-hidden>
       <span className="h-px flex-1 bg-border" />
-      or
+      {t('or')}
       <span className="h-px flex-1 bg-border" />
     </div>
   );

@@ -4,9 +4,11 @@ import { v7 as uuidv7 } from 'uuid';
 import {
   OTP_LENGTH,
   OTP_TTL_MIN,
+  PARENT_LANGUAGES,
   PARENT_LOGIN_METHODS,
   needsTwoStep,
   type AuthUser,
+  type ParentLanguage,
   type ParentLoginMethod,
 } from '@usms/shared';
 import { AppError, errors } from '../../../platform/errors/index.js';
@@ -113,6 +115,16 @@ export function createAuthService(
     const row = await authRepo.getSettings(ctx.db);
     const saved = (row?.parentMethods ?? DEFAULT_PARENT_METHODS) as ParentLoginMethod[];
     return PARENT_LOGIN_METHODS.filter((m) => saved.includes(m));
+  }
+
+  /** The school's parent app languages besides English, so parents can choose one before signing in. */
+  async function parentLanguages(): Promise<ParentLanguage[]> {
+    const id = tenant.schoolId();
+    if (!id) return [];
+    const school = await ctx.schools.byId(id);
+    return ((school?.parentLanguages ?? []) as string[]).filter((l): l is ParentLanguage =>
+      (PARENT_LANGUAGES as readonly string[]).includes(l),
+    );
   }
 
   /** Google sign-in is on when the deployment has a client ID and the school switched it on. */
@@ -372,6 +384,7 @@ export function createAuthService(
       return {
         parent: await parentMethods(),
         google: (await googleOn()) ? { clientId: googleId()! } : null,
+        languages: await parentLanguages(),
       };
     },
 

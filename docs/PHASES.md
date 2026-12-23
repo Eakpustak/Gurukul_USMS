@@ -140,7 +140,7 @@ Each is independent — build in the order the school needs.
 - School colours set in the console and more themes done 2026-12-19 (ADR-028).
 - The school's logo on every document done 2026-12-19 (`core-settings.md`).
 - Softer Light theme with a background per school, set in the console, done 2026-12-19 (ADR-029).
-- Parent app languages slice 1 done 2026-12-19 (`I18N.md`: console switch per school, language picker, parent home in Hindi and Odia as drafts). Slice 2 done the same day (paying online, handing in homework, outing form, menus). Next: sign-in page, notice and receipt pages, the texts of notifications.
+- Parent app languages slice 1 done 2026-12-19 (`I18N.md`: console switch per school, language picker, parent home in Hindi and Odia as drafts). Slice 2 done the same day (paying online, handing in homework, outing form, menus). Slice 3 (Events and Notices pages; receipts stay English as the school's record) and slice 4 (parent sign-in page with a language choice, 2026-12-23) done. Next: errors from the server and the texts of notifications.
 - Alerts on unusual activity done 2026-12-19 (`SECURITY.md §7a`). Decided the same day: operators' authenticator stays optional, no support access to school data, parent app in English, Hindi and Odia with languages switched on per school in the console.
 - Issues #34–#42 from the first users done 2026-12-19 (attendance rights, substitutes, date sheet publishing and closed days, exams in Events, diary notes, timetable layout, Study material; `CHANGELOG.md`).
 - Two-step sign-in for school staff done 2026-12-19 (ADR-027: needed for Super Admin, Principal, Accountant after 14 days; recovery codes; lost-phone resets).

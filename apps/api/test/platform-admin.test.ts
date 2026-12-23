@@ -243,6 +243,13 @@ describe('platform console — schools', () => {
       call('PATCH', `/schools/${schoolId}`, { parentLanguages });
     expect((await ok(set(['or', 'hi']))).parentLanguages).toEqual(['hi', 'or']);
     expect(await languages()).toEqual(['hi', 'or']);
+    // The sign-in page offers them before anyone has signed in.
+    const methods = await t.app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/methods',
+      headers: { 'x-school': slug },
+    });
+    expect(methods.json().languages).toEqual(['hi', 'or']);
     await ok(set(['fr']), 400);
     await ok(set(['hi', 'hi']), 400);
     expect((await ok(set([]))).parentLanguages).toEqual([]);

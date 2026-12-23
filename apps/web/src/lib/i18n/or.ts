@@ -435,5 +435,47 @@ const odia: Record<string, string> = {
   'Don’t pay again. Close this page to go back to the app: the receipt appears there once the bank confirms it.':
     'ପୁଣି ପେମେଣ୍ଟ କରନ୍ତୁ ନାହିଁ। ଆପ୍‌କୁ ଫେରିବା ପାଇଁ ଏହି ପୃଷ୍ଠା ବନ୍ଦ କରନ୍ତୁ: ବ୍ୟାଙ୍କ ନିଶ୍ଚିତ କଲେ ରସିଦ ସେଠାରେ ଦେଖାଯିବ।',
   'School fees': 'ସ୍କୁଲ ଫି',
+  // Sign-in page (parents)
+  'Too many attempts. Wait a minute, then try again.':
+    'ବହୁତ ଥର ଚେଷ୍ଟା ହୋଇଗଲା। ଗୋଟିଏ ମିନିଟ୍ ଅପେକ୍ଷା କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Can’t reach the server. Check your connection and try again.':
+    'ସର୍ଭର ସହ ଯୋଗାଯୋଗ ହେଉନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଯାଞ୍ଚ କରି ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Can’t load the sign-in options. Try again.': 'ସାଇନ୍ ଇନ୍ ଉପାୟ ଖୋଲିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Parent sign-in isn’t available at this school yet. Ask the school office.':
+    'ଏହି ସ୍କୁଲରେ ଅଭିଭାବକଙ୍କ ସାଇନ୍ ଇନ୍ ଏବେ ଚାଲୁ ନାହିଁ। ସ୍କୁଲ ଅଫିସକୁ ପଚାରନ୍ତୁ।',
+  'Sign in with': 'ଏହା ଦ୍ୱାରା ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
+  'Mobile number + code': 'ମୋବାଇଲ୍ ନମ୍ବର + କୋଡ୍',
+  'Email + code': 'ଇମେଲ୍ + କୋଡ୍',
+  'Email or mobile + password': 'ଇମେଲ୍ କିମ୍ବା ମୋବାଇଲ୍ + ପାସୱାର୍ଡ',
+  'Parent sign-in': 'ଅଭିଭାବକ ସାଇନ୍ ଇନ୍',
+  'Use the mobile number or email you gave the school, and the password from the school office.':
+    'ସ୍କୁଲକୁ ଦେଇଥିବା ମୋବାଇଲ୍ ନମ୍ବର କିମ୍ବା ଇମେଲ୍, ଏବଂ ସ୍କୁଲ ଅଫିସରୁ ମିଳିଥିବା ପାସୱାର୍ଡ ଦିଅନ୍ତୁ।',
+  'Mobile number or email': 'ମୋବାଇଲ୍ ନମ୍ବର କିମ୍ବା ଇମେଲ୍',
+  '98765 43210 or name@example.com': '98765 43210 କିମ୍ବା name@example.com',
+  Password: 'ପାସୱାର୍ଡ',
+  'Show password': 'ପାସୱାର୍ଡ ଦେଖାନ୍ତୁ',
+  'Hide password': 'ପାସୱାର୍ଡ ଲୁଚାନ୍ତୁ',
+  'Sign in': 'ସାଇନ୍ ଇନ୍ କରନ୍ତୁ',
+  'First time? You’ll choose your own password after signing in. Forgot it? The school office can give you a new one.':
+    'ପ୍ରଥମ ଥର? ସାଇନ୍ ଇନ୍ ପରେ ଆପଣ ନିଜର ପାସୱାର୍ଡ ବାଛିବେ। ଭୁଲିଗଲେ? ସ୍କୁଲ ଅଫିସ ନୂଆ ପାସୱାର୍ଡ ଦେଇପାରିବ।',
+  'Enter your code': 'ଆପଣଙ୍କ କୋଡ୍ ଦିଅନ୍ତୁ',
+  'If {to} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.':
+    'ଯଦି {to} ସ୍କୁଲରେ ପଞ୍ଜୀକୃତ ଅଛି, ତେବେ 6 ଅଙ୍କର କୋଡ୍ ପଠାଯାଉଛି। ଏହା 5 ମିନିଟ୍ ପର୍ଯ୍ୟନ୍ତ କାମ କରିବ।',
+  'Use the mobile number you gave the school. We’ll text you a code.':
+    'ସ୍କୁଲକୁ ଦେଇଥିବା ମୋବାଇଲ୍ ନମ୍ବର ଦିଅନ୍ତୁ। ଆମେ SMS ରେ କୋଡ୍ ପଠାଇବୁ।',
+  'Use the email you gave the school. We’ll email you a code.':
+    'ସ୍କୁଲକୁ ଦେଇଥିବା ଇମେଲ୍ ଦିଅନ୍ତୁ। ଆମେ ଇମେଲ୍‌ରେ କୋଡ୍ ପଠାଇବୁ।',
+  '6-digit code': '6 ଅଙ୍କର କୋଡ୍',
+  'Mobile number': 'ମୋବାଇଲ୍ ନମ୍ବର',
+  Email: 'ଇମେଲ୍',
+  'Send code': 'କୋଡ୍ ପଠାନ୍ତୁ',
+  'Change number': 'ନମ୍ବର ବଦଳାନ୍ତୁ',
+  'Change email': 'ଇମେଲ୍ ବଦଳାନ୍ତୁ',
+  'Send a new code': 'ନୂଆ କୋଡ୍ ପଠାନ୍ତୁ',
+  'No code? The school office turns the parent app on for you.':
+    'କୋଡ୍ ଆସିଲା ନାହିଁ? ସ୍କୁଲ ଅଫିସ ଆପଣଙ୍କ ପାଇଁ ପ୍ୟାରେଣ୍ଟ ଆପ୍ ଚାଲୁ କରେ।',
+  'Google sign-in couldn’t load. Check your connection, or sign in another way.':
+    'Google ସାଇନ୍ ଇନ୍ ଖୋଲିଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ଉପାୟରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  or: 'କିମ୍ବା',
 };
 export default odia;

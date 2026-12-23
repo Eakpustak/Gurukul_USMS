@@ -435,5 +435,47 @@ const hi: Record<string, string> = {
   'Don’t pay again. Close this page to go back to the app: the receipt appears there once the bank confirms it.':
     'दोबारा भुगतान न करें। ऐप में वापस जाने के लिए यह पेज बंद करें: बैंक की पुष्टि होते ही रसीद वहाँ दिखेगी।',
   'School fees': 'स्कूल फ़ीस',
+  // Sign-in page (parents)
+  'Too many attempts. Wait a minute, then try again.':
+    'बहुत बार कोशिश हो गई। एक मिनट रुकें, फिर कोशिश करें।',
+  'Can’t reach the server. Check your connection and try again.':
+    'सर्वर से जुड़ नहीं पा रहे। इंटरनेट जाँचें और फिर कोशिश करें।',
+  'Can’t load the sign-in options. Try again.': 'साइन इन के तरीके नहीं खुले। फिर कोशिश करें।',
+  'Parent sign-in isn’t available at this school yet. Ask the school office.':
+    'इस स्कूल में अभिभावकों के लिए साइन इन अभी चालू नहीं है। स्कूल ऑफ़िस से पूछें।',
+  'Sign in with': 'साइन इन करें',
+  'Mobile number + code': 'मोबाइल नंबर + कोड',
+  'Email + code': 'ईमेल + कोड',
+  'Email or mobile + password': 'ईमेल या मोबाइल + पासवर्ड',
+  'Parent sign-in': 'अभिभावक साइन इन',
+  'Use the mobile number or email you gave the school, and the password from the school office.':
+    'स्कूल को दिया गया मोबाइल नंबर या ईमेल, और स्कूल ऑफ़िस से मिला पासवर्ड डालें।',
+  'Mobile number or email': 'मोबाइल नंबर या ईमेल',
+  '98765 43210 or name@example.com': '98765 43210 या name@example.com',
+  Password: 'पासवर्ड',
+  'Show password': 'पासवर्ड दिखाएँ',
+  'Hide password': 'पासवर्ड छिपाएँ',
+  'Sign in': 'साइन इन करें',
+  'First time? You’ll choose your own password after signing in. Forgot it? The school office can give you a new one.':
+    'पहली बार? साइन इन के बाद आप अपना पासवर्ड चुनेंगे। भूल गए? स्कूल ऑफ़िस नया पासवर्ड दे सकता है।',
+  'Enter your code': 'अपना कोड डालें',
+  'If {to} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.':
+    'अगर {to} स्कूल में दर्ज है, तो 6 अंकों का कोड भेजा जा रहा है। यह 5 मिनट तक चलेगा।',
+  'Use the mobile number you gave the school. We’ll text you a code.':
+    'स्कूल को दिया गया मोबाइल नंबर डालें। हम आपको SMS से कोड भेजेंगे।',
+  'Use the email you gave the school. We’ll email you a code.':
+    'स्कूल को दिया गया ईमेल डालें। हम आपको ईमेल से कोड भेजेंगे।',
+  '6-digit code': '6 अंकों का कोड',
+  'Mobile number': 'मोबाइल नंबर',
+  Email: 'ईमेल',
+  'Send code': 'कोड भेजें',
+  'Change number': 'नंबर बदलें',
+  'Change email': 'ईमेल बदलें',
+  'Send a new code': 'नया कोड भेजें',
+  'No code? The school office turns the parent app on for you.':
+    'कोड नहीं आया? स्कूल ऑफ़िस आपके लिए पैरेंट ऐप चालू करता है।',
+  'Google sign-in couldn’t load. Check your connection, or sign in another way.':
+    'Google साइन इन नहीं खुला। इंटरनेट जाँचें, या दूसरे तरीके से साइन इन करें।',
+  or: 'या',
 };
 export default hi;

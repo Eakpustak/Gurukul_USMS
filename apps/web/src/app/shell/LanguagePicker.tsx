@@ -3,7 +3,7 @@ import type { Bootstrap } from '@usms/shared';
 import { cn, toast } from '@usms/ui';
 import { api, unwrap } from '../../lib/api';
 import { bootstrapKey, useBootstrap } from '../../lib/bootstrap';
-import { LANG_NAME, t, type Lang } from '../../lib/i18n';
+import { LANG_NAME, rememberLanguage, t, type Lang } from '../../lib/i18n';
 
 /** The language this person sees: theirs if they're a parent and the school has it, else English. */
 export function languageOf(boot: Bootstrap | undefined): Lang {
@@ -23,10 +23,12 @@ export function LanguagePicker() {
   const qc = useQueryClient();
   const save = useMutation({
     mutationFn: (locale: Lang) => unwrap(api.PATCH('/api/v1/me', { body: { locale } })),
-    onSuccess: (user) =>
+    onSuccess: (user, locale) => {
+      rememberLanguage(locale); // the sign-in page opens in it next time
       qc.setQueryData<Bootstrap>(bootstrapKey, (b) =>
         b ? { ...b, user: { ...b.user, locale: user.locale } } : b,
-      ),
+      );
+    },
     onError: (e) => toast.error(e.message),
   });
   const choices = boot ? choicesOf(boot) : [];

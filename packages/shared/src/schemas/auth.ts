@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isWeakPassword, WEAK_PASSWORD_MESSAGE } from '../weak-password.js';
+import { ParentLanguageSchema } from '../languages.js';
 import { IndianMobileSchema } from './students.js';
 
 /** Password sign-in with an email, or (parents) the mobile number on their login. */
@@ -133,6 +134,8 @@ export const SignInMethodsSchema = z.object({
   parent: z.array(z.enum(PARENT_LOGIN_METHODS)),
   /** Google sign-in for staff and parents; null when the deployment or school has it off. */
   google: z.object({ clientId: z.string() }).nullable(),
+  /** Parent app languages the school has on besides English, for the sign-in page (docs/I18N.md). */
+  languages: z.array(ParentLanguageSchema),
 });
 export type SignInMethods = z.infer<typeof SignInMethodsSchema>;
 
