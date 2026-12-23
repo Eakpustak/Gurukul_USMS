@@ -186,7 +186,7 @@ Zod-validated env at boot (fail fast). Secrets only via env/secret store. `.env.
 - **Forms**: RHF + Zod schema imported from `packages/shared` (same rules as server).
 - **Tables**: one `<DataTable>` abstraction (server pagination, column visibility, saved views, CSV export).
 - **Permissions**: `<Can perm="fees:receipt:cancel">` + `useCan()`; server is still the source of truth.
-- **PWA**: Workbox, app manifest, offline shell, read-cache for notices/attendance/timetable; install prompt for parents.
+- **PWA**: Workbox, app manifest, offline shell, read-cache for notices/attendance/timetable; install prompt for parents. *Not built yet:* only the manifest ships, with no service worker; the Android app (ADR-030) came first. Carried from the Phase 2 exit check.
 - **i18n**: `i18next`, namespaces per module, English/Hindi/Odia.
 - **Performance**: route-level code-split, image lazy-load, virtualised long lists, bundle budgets in CI.
 

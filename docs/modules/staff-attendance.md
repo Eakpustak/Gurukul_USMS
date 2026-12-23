@@ -18,7 +18,7 @@ A daily record of which staff came, came late, came for half a day or didn't, ke
 
 **In:** register per school day for active staff: present / late / half day / absent with an optional note (≤ 120); approved leave from the Leave module shown on the day (whole-day leave can't be marked; half-day leave can); corrections any time, audited with what changed; closed days (weekly off, holiday, outside the year) can't be marked; no future days; month per person with counts, leave days (½ for half-day leave) and school days not marked; CSV.
 
-**Out (for now):** staff marking themselves (app / biometric / location), in/out times, pay effect, late rules (e.g. three lates = half day), staff seeing their own record.
+**Out (for now):** staff marking themselves (app / biometric / location; carried from the Phase 8 exit check), in/out times, pay effect, late rules (e.g. three lates = half day), staff seeing their own record.
 
 ## 4. Screens
 
