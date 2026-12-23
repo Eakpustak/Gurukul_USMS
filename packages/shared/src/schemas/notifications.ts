@@ -1,5 +1,17 @@
 import { z } from 'zod';
 
+/**
+ * A notification line as an English pattern with blanks, e.g. `{name} is marked absent today`,
+ * so the parent app can show it in the parent's language (docs/I18N.md). `labels` names the
+ * blanks whose values are English labels to translate too (a status, a mark).
+ */
+export const NotificationWordsSchema = z.object({
+  key: z.string(),
+  vars: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  labels: z.array(z.string()).optional(),
+});
+export type NotificationWords = z.infer<typeof NotificationWordsSchema>;
+
 export const NotificationSchema = z.object({
   id: z.uuid(),
   type: z.string(),
@@ -7,6 +19,10 @@ export const NotificationSchema = z.object({
   body: z.string().nullable(),
   /** In-app path to open, e.g. `/students/corrections`. */
   link: z.string().nullable(),
+  /** The lines as patterns, when sent that way; title / body are the same in English. */
+  text: z
+    .object({ title: NotificationWordsSchema.optional(), body: NotificationWordsSchema.optional() })
+    .nullable(),
   readAt: z.string().nullable(),
   createdAt: z.string(),
 });

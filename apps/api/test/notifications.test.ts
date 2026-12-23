@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { listenForNotifications, notify } from '../src/modules/core-notifications/index.js';
+import { listenForNotifications, notify, words } from '../src/modules/core-notifications/index.js';
 import { provisionSchool } from '../src/provision.js';
 import { tenant } from '../src/platform/tenant.js';
 import {
@@ -52,6 +52,32 @@ describe('notifications — inbox', () => {
     expect(a.data.map((n: { title: string }) => n.title)).toEqual(['Second', 'First']);
     expect(a.data[0]).toMatchObject({ body: 'Details', link: '/students', readAt: null });
     expect((await inbox(bob.token)).unread).toBe(1);
+  });
+
+  it('keeps a pattern beside the English, so the parent app can say it in their language', async () => {
+    const carol = await user('teacher');
+    await tenant.run(t.schoolId, () =>
+      notify(t.db, {
+        userIds: [carol.id],
+        type: 'test.words',
+        title: words('{name} is marked absent today', { name: 'Asha' }),
+        body: words('Now marked {status}.', { status: 'Absent' }, ['status']),
+      }),
+    );
+    const [n] = (await inbox(carol.token)).data;
+    expect(n).toMatchObject({
+      title: 'Asha is marked absent today',
+      body: 'Now marked Absent.',
+      text: {
+        title: { key: '{name} is marked absent today', vars: { name: 'Asha' } },
+        body: { key: 'Now marked {status}.', vars: { status: 'Absent' }, labels: ['status'] },
+      },
+    });
+    // Plain text has no pattern.
+    await tenant.run(t.schoolId, () =>
+      notify(t.db, { userIds: [carol.id], type: 'test.plain', title: 'Plain' }),
+    );
+    expect((await inbox(carol.token)).data[0].text).toBeNull();
   });
 
   it('a dedupe key stores a notification once per person', async () => {

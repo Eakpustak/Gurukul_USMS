@@ -68,7 +68,13 @@ export function createPushQueue(ctx: PlatformContext): PushQueue {
     }
     const result = await sendPush(account, p.device.token, {
       title: school.name,
-      body: pushLine(p.notification.type),
+      // In the parent's language when the school has it on (docs/I18N.md); else English.
+      body: pushLine(
+        p.notification.type,
+        school.parentLanguages.includes(p.notification.user.locale ?? '')
+          ? p.notification.user.locale
+          : null,
+      ),
       id: p.notification.id,
       school: school.slug,
     }).catch(() => 'later' as const);
