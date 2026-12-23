@@ -18,7 +18,7 @@ One place for the principal and accountant to see whether the school's money in 
 
 **In:** income vs expense for 1–24 months: income = fee receipts on their day less cancellations on theirs; expense = counted expenses on their date by category + approved / paid payroll net pay + the school's PF / ESI share in the run's month + fee credit refunds paid on their day; totals; month and financial-year (April–March) views; CSV in rupees; each person's saved reports (name + filters) to reopen or remove.
 
-**Out (for now):** emailed / scheduled reports, other report kinds (attendance, fees by class) as saved reports, budgets vs actual, accrual view (dues raised), bank balances.
+**Out (for now):** emailed / scheduled reports (reports v2), analytics dashboards with trends across months, years and classes for attendance, results and fee collection (PRD FR-R-03, P2), other report kinds (attendance, fees by class) as saved reports, budgets vs actual, accrual view (dues raised), bank balances.
 
 ## 4. Screens
 

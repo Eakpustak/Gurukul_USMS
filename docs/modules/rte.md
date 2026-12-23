@@ -45,7 +45,7 @@ Under the Right to Education Act, a private school admits a share of its entry c
 - **Scholarships** tab (`/rte/scholarships`): filters by year, scheme, step and search; counts per step; sanctioned and received totals. The accountant sees them and records money received.
 - No effect on fees; parents don't see scholarships yet.
 
-**Out (later):** a parent card behind a flag, reminders before a scheme's last date.
+**Out (later):** parents' scholarship card behind a flag ((23)), reminders before a scheme's last date, reminders for reimbursement claims sent but not yet received (carried from the Phase 6 exit check).
 
 ## 4. Screens
 

@@ -22,7 +22,8 @@ The student register: who is in the school, their parents and guardians, and whi
 **In (0.1.0):** student profile, guardians (shared between siblings), current-year enrolment (section + roll no.), search/filter/paging, admission wizard, profile page, left/graduated/re-admit.
 **Done since:** bulk import (`data-tools`), promotion to next year (0.2.0).
 **Done since:** documents & photo, ID cards, own-class access, ⌘K search provider (`ctx.search`), import handler (`ctx.imports`).
-**Next slices:** parent logins, correction requests.
+**Done since:** correction requests (0.4.0), parent app access (0.5.0).
+**Later (not decided yet):** guardian relationship verification beyond the office turning the parent app on: which guardian may see which child, pay fees or pick up, verified contact channels, and restricted access where a court order or custody paper says so (`FEATURES.md` P1 guardian relationship controls). Needs the product owner's rules before a slice (privacy, PRD §12).
 **Out:** fees, attendance (own modules).
 
 ## 4. Screens
