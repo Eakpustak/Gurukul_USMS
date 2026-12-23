@@ -19,7 +19,7 @@ The school's service record for each staff member, as schools keep in a paper se
 
 **In:** book per staff member (current and former); lines from the staff record (Joined with designation; Relieved on the leaving date) and from payroll (each salary from its month: first "Salary set", then increments / changes with old → new gross a month and the note); written lines of kind post, qualification, training, award, disciplinary, other with date (not in the future), what (2–120), details (≤ 1000), order / letter no. (≤ 60); strike out with a reason (3–300), never edited or deleted; staff list with written-line counts; My service book read only.
 
-**Out (for now):** attachments (orders as files), leave history in the book (it's in Staff leave), printing the book, staff asking for corrections in the app, confidential entries hidden from the person.
+**Out (for now):** attachments (orders as files), leave history in the book (it's in Staff leave), printing the book (carried from the Phase 8 exit check), staff asking for corrections in the app, confidential entries hidden from the person.
 
 ## 4. Screens
 
