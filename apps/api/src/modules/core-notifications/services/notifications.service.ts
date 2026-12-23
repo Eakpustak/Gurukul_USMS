@@ -1,6 +1,10 @@
 import pg from 'pg';
 import type { FastifyBaseLogger } from 'fastify';
-import { NotificationLinkSchema, type NotificationList } from '@usms/shared';
+import {
+  NotificationLinkSchema,
+  type NotificationList,
+  type NotificationWords,
+} from '@usms/shared';
 import type { Db } from '../../../platform/db/index.js';
 import type { Tx } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
@@ -18,9 +22,12 @@ export interface NotifyInput {
   userIds: readonly string[];
   /** Stable machine key, e.g. "students.correction.requested". */
   type: string;
-  /** Short line shown in the inbox (≤ 120 chars, trimmed). */
-  title: string;
-  body?: string | null;
+  /**
+   * Short line shown in the inbox (≤ 120 chars, trimmed). For parents, pass `words(…)` so the
+   * app can show it in their language (docs/I18N.md); staff lines stay plain English.
+   */
+  title: string | NotificationWords;
+  body?: string | NotificationWords | null;
   /** In-app path to open, e.g. "/students/corrections". */
   link?: string | null;
   /** Ids only — never personal values. */
@@ -28,6 +35,29 @@ export interface NotifyInput {
   /** Same key for the same user is stored once (retries, double clicks). */
   dedupeKey?: string;
 }
+
+/**
+ * Public API: a line as an English pattern and the values for its blanks. Every pattern must be
+ * in the parent app's dictionaries (`i18n.test.ts` checks). `labels`: blanks holding English
+ * labels (e.g. a status) that are translated too.
+ */
+export const words = (
+  key: string,
+  vars?: Record<string, string | number>,
+  labels?: readonly string[],
+): NotificationWords => ({
+  key,
+  ...(vars ? { vars } : {}),
+  ...(labels?.length ? { labels: [...labels] } : {}),
+});
+
+/** The English line: the pattern with its blanks filled. */
+export const fillWords = (w: NotificationWords) =>
+  w.key.replace(/\{(\w+)\}/g, (whole, k: string) =>
+    w.vars && k in w.vars ? String(w.vars[k]) : whole,
+  );
+
+const plain = (t: string | NotificationWords) => (typeof t === 'string' ? t : fillWords(t));
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -41,15 +71,22 @@ export async function notify(db: Db | Tx, input: NotifyInput): Promise<number> {
   if (!userIds.length) return 0;
   const schoolId = tenant.requireSchoolId();
   const link = input.link ? NotificationLinkSchema.parse(input.link) : null;
-  const title = clip(input.title.trim(), 120);
+  const title = clip(plain(input.title).trim(), 120);
   if (!title) throw new Error('notify: title is required');
+  const body = input.body ? clip(plain(input.body).trim(), 500) : null;
+  const patterns = {
+    ...(typeof input.title === 'object' ? { title: input.title } : {}),
+    ...(input.body && typeof input.body === 'object' ? { body: input.body } : {}),
+  };
+  const text = Object.keys(patterns).length ? patterns : undefined;
   const stored = await notificationsRepo.insertMany(
     db,
     userIds.map((userId) => ({
       userId,
       type: input.type,
       title,
-      body: input.body ? clip(input.body.trim(), 500) : null,
+      body,
+      text,
       link,
       data: input.data ?? {},
       dedupeKey: input.dedupeKey ?? null,
@@ -78,8 +115,9 @@ export const markReadByKey = (db: Db | Tx, userId: string, dedupeKey: string) =>
 export const recipientsOf = (db: Db | Tx, dedupeKey: string) =>
   notificationsRepo.recipientsOf(db, dedupeKey);
 
-const view = <T extends { readAt: Date | null; createdAt: Date }>(n: T) => ({
+const view = <T extends { readAt: Date | null; createdAt: Date; text: unknown }>(n: T) => ({
   ...n,
+  text: (n.text ?? null) as { title?: NotificationWords; body?: NotificationWords } | null,
   readAt: n.readAt?.toISOString() ?? null,
   createdAt: n.createdAt.toISOString(),
 });

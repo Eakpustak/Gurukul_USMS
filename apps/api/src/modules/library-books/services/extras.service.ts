@@ -14,7 +14,7 @@ import {
 import type { AuditRequestMeta, PlatformContext, Principal } from '../../../platform/context.js';
 import type { StoredRows } from '../../../platform/imports.js';
 import { errors } from '../../../platform/errors/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { staffUserIds } from '../../staff/index.js';
 import { isGuardianOf, parentLogins } from '../../students/index.js';
 import { libraryBooksRepo as repo } from '../repo/library-books.repo.js';
@@ -261,7 +261,12 @@ export function extrasService(ctx: PlatformContext) {
         sent += await notify(ctx.db, {
           userIds: userIds as string[],
           type: 'library-books.overdue',
-          title: `Library book overdue: ${l.copy.title.title}${p ? ` (${p.firstName})` : ''}`,
+          title: p
+            ? words('Library book overdue: {book} ({name})', {
+                book: l.copy.title.title,
+                name: p.firstName,
+              })
+            : words('Library book overdue: {book}', { book: l.copy.title.title }),
           body: `Due ${ymd(l.dueOn)}, ${late} ${late === 1 ? 'day' : 'days'} late. Please return it to the library${fine ? `; the late fine is ${formatPaise(fine)} so far` : ''}.`,
           link: p ? familyLink('library-books.child', l.studentId) : '/notifications',
           dedupeKey: `library-books.overdue:${l.id}:${today}`,

@@ -6,7 +6,7 @@ export interface DuePush {
   attempts: number;
   schoolId: string;
   createdAt: Date;
-  notification: { id: string; type: string; readAt: Date | null };
+  notification: { id: string; type: string; readAt: Date | null; user: { locale: string | null } };
   device: { id: string; token: string; familyId: string };
 }
 
@@ -62,7 +62,9 @@ export const pushRepo = {
         attempts: true,
         schoolId: true,
         createdAt: true,
-        notification: { select: { id: true, type: true, readAt: true } },
+        notification: {
+          select: { id: true, type: true, readAt: true, user: { select: { locale: true } } },
+        },
         device: { select: { id: true, token: true, familyId: true } },
       },
     });

@@ -8,6 +8,7 @@ import { Avatar, Button, Skeleton, Segmented, cn } from '@usms/ui';
 import { describeAudit } from '../../lib/audit-text';
 import { hasPermission, useBootstrap } from '../../lib/bootstrap';
 import { formatIst, timeAgo } from '../../lib/format';
+import { bodyOf, titleOf } from '../../lib/notification-text';
 import {
   useAudit,
   useMarkAllNotificationsRead,
@@ -166,14 +167,14 @@ export function MyNotifications({
                 )}
               >
                 <div className="min-w-0 flex-1 text-sm leading-snug">
-                  <p className={n.readAt ? 'text-muted' : 'font-medium'}>{n.title}</p>
+                  <p className={n.readAt ? 'text-muted' : 'font-medium'}>{titleOf(n)}</p>
                   {n.body ? (
                     <p
                       className={
                         full ? 'whitespace-pre-line text-muted' : 'line-clamp-2 text-muted'
                       }
                     >
-                      {n.body}
+                      {bodyOf(n)}
                     </p>
                   ) : null}
                   <time

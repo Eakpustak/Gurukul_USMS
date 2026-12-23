@@ -18,7 +18,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { getAcademicYear, listAcademicYears } from '../../core-settings/index.js';
 import {
   isGuardianOf,
@@ -411,9 +411,9 @@ export function resultsService(ctx: PlatformContext) {
                 type: 'exams.result.published',
                 title:
                   status === 'unpublished'
-                    ? `${r.name} results corrected`
-                    : `${r.name} results are out`,
-                body: `${cls.label}: see them in the app.`,
+                    ? words('{exam} results corrected', { exam: r.name })
+                    : words('{exam} results are out', { exam: r.name }),
+                body: words('{class}: see them in the app.', { class: cls.label }),
                 link: familyLink('exams.results'),
                 dedupeKey: `exams.result.published:${id}:${classId}:${now.getTime()}`,
               });

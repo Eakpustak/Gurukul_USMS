@@ -528,5 +528,60 @@ const hi: Record<string, string> = {
   'The school changed its payment gateway. Start the payment again.':
     'स्कूल ने भुगतान का तरीका बदल दिया है। भुगतान फिर से शुरू करें।',
   "We couldn't verify this payment.": 'हम इस भुगतान की पुष्टि नहीं कर पाए।',
+  // Notifications to parents (words(…) in the API)
+  '{name} is marked absent today': '{name} आज अनुपस्थित दर्ज हैं',
+  'If this is not right, please contact the class teacher.':
+    'अगर यह सही नहीं है, तो कृपया कक्षा शिक्षक से संपर्क करें।',
+  "{name}'s attendance today was corrected": '{name} की आज की उपस्थिति ठीक की गई',
+  'Now marked {status}.': 'अब दर्ज है: {status}।',
+  'Leave for {name} approved': '{name} की छुट्टी मंज़ूर',
+  'Leave for {name} was not approved': '{name} की छुट्टी मंज़ूर नहीं हुई',
+  'New notice: {title}': 'नई सूचना: {title}',
+  'Class diary for {section}: {date}': '{section} की कक्षा डायरी: {date}',
+  'Please confirm you’ve seen the class diary for {section}: {date}':
+    'कृपया पुष्टि करें कि आपने {section} की कक्षा डायरी देख ली है: {date}',
+  'Open it on the Class diary card and tap Seen.': 'इसे कक्षा डायरी कार्ड पर खोलें और देख लिया दबाएँ।',
+  'A note in the diary about {name}': 'डायरी में {name} के बारे में एक नोट',
+  'A note in the diary about your child': 'डायरी में आपके बच्चे के बारे में एक नोट',
+  'Open the diary to read it.': 'पढ़ने के लिए डायरी खोलें।',
+  'New event: {title}': 'नया कार्यक्रम: {title}',
+  'Event changed: {title}': 'कार्यक्रम बदला: {title}',
+  'Date sheet changed: {exam}': 'डेट शीट बदली: {exam}',
+  'Date sheet: {exam}': 'डेट शीट: {exam}',
+  '{exam} results corrected': '{exam} के परिणाम ठीक किए गए',
+  '{exam} results are out': '{exam} के परिणाम आ गए',
+  '{class}: see them in the app.': '{class}: ऐप में देखें।',
+  'Fee payment received': 'फ़ीस का भुगतान मिल गया',
+  'Fee reminder for {name}': '{name} की फ़ीस की याद',
+  "The school nurse updated {name}'s health record": 'स्कूल नर्स ने {name} का स्वास्थ्य रिकॉर्ड अपडेट किया',
+  "The school nurse didn't change {name}'s health record":
+    'स्कूल नर्स ने {name} का स्वास्थ्य रिकॉर्ड नहीं बदला',
+  'Your suggested changes are now on the record.': 'आपके सुझाए बदलाव अब रिकॉर्ड में हैं।',
+  '{name} came to the sick room': '{name} बीमार कक्ष में आए',
+  '{subject} homework checked: {mark}': '{subject} का होमवर्क जाँचा गया: {mark}',
+  '{subject} homework sent back to redo': '{subject} का होमवर्क दोबारा करने के लिए लौटाया गया',
+  '{subject} homework: {title}': '{subject} होमवर्क: {title}',
+  '{name} was not at the hostel roll-call tonight': '{name} आज रात हॉस्टल की हाज़िरी में नहीं थे',
+  'The warden is looking into it. Please call the school if you know where your child is.':
+    'वार्डन इसे देख रहे हैं। अगर आपको पता है कि आपका बच्चा कहाँ है, तो कृपया स्कूल को फ़ोन करें।',
+  "{name}'s home visit is approved": '{name} का घर जाना मंज़ूर है',
+  "{name}'s outing is approved": '{name} का बाहर जाना मंज़ूर है',
+  "{name}'s home visit was not approved": '{name} का घर जाना मंज़ूर नहीं हुआ',
+  "{name}'s outing was not approved": '{name} का बाहर जाना मंज़ूर नहीं हुआ',
+  '{name} has left the hostel with {person}': '{name} {person} के साथ हॉस्टल से गए हैं',
+  '{name} is back in the hostel (late)': '{name} हॉस्टल लौट आए हैं (देर से)',
+  '{name} is back in the hostel': '{name} हॉस्टल लौट आए हैं',
+  'Library book overdue: {book} ({name})': 'लाइब्रेरी की किताब लौटाने में देर: {book} ({name})',
+  'Library book overdue: {book}': 'लाइब्रेरी की किताब लौटाने में देर: {book}',
+  '{name} may leave school early with {person} ({relation})':
+    '{name} {person} ({relation}) के साथ स्कूल से जल्दी जा सकते हैं',
+  "Reason: {reason}. Tell the school at once if you didn't expect this.":
+    'कारण: {reason}। अगर आपको इसकी उम्मीद नहीं थी, तो तुरंत स्कूल को बताएँ।',
+  '{person} ({relation}) can now collect {name}': '{person} ({relation}) अब {name} को ले जा सकते हैं',
+  '{person} can no longer collect {name}': '{person} अब {name} को नहीं ले जा सकते',
+  'The school added them to the list of people who may collect your child. Tell the office if this is wrong.':
+    'स्कूल ने उन्हें आपके बच्चे को ले जाने वालों की सूची में जोड़ा है। अगर यह गलत है, तो ऑफ़िस को बताएँ।',
+  'The school removed them from the list of people who may collect your child.':
+    'स्कूल ने उन्हें आपके बच्चे को ले जाने वालों की सूची से हटा दिया है।',
 };
 export default hi;

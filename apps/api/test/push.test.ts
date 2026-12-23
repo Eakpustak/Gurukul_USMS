@@ -5,7 +5,12 @@ import {
   notify,
   type PushQueue,
 } from '../src/modules/core-notifications/index.js';
-import { GENERAL_LINE, pushLine } from '../src/modules/core-notifications/services/push-text.js';
+import {
+  ALL_PUSH_LINES,
+  GENERAL_LINE,
+  PUSH_TRANSLATIONS,
+  pushLine,
+} from '../src/modules/core-notifications/services/push-text.js';
 import { upsertOperator } from '../src/platform-admin/service.js';
 import { tenant } from '../src/platform/tenant.js';
 import { provisionSchool } from '../src/provision.js';
@@ -369,4 +374,15 @@ it('a kind of notification nobody listed gets the general line', () => {
   // Parents' health notices name the area only; the nurse's keep the general line.
   expect(pushLine('health.visit')).toBe('There’s a health update about your child.');
   expect(pushLine('health.suggestion.declined')).toBe('There’s a health update about your child.');
+});
+
+it('says the same line in the parent’s language, and English otherwise', () => {
+  for (const line of ALL_PUSH_LINES) {
+    expect(PUSH_TRANSLATIONS[line]?.hi, line).toBeTruthy();
+    expect(PUSH_TRANSLATIONS[line]?.or, line).toBeTruthy();
+  }
+  expect(pushLine('health.visit', 'hi')).toBe('आपके बच्चे के स्वास्थ्य के बारे में नई जानकारी है।');
+  expect(pushLine('attendance.absent', 'or')).toBe('ଉପସ୍ଥିତି ବିଷୟରେ ନୂଆ ଖବର ଅଛି।');
+  expect(pushLine('attendance.absent', 'fr')).toBe('There’s an attendance update.');
+  expect(pushLine('attendance.absent', null)).toBe('There’s an attendance update.');
 });

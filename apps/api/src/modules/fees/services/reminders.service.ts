@@ -13,7 +13,7 @@ import type { FastifyBaseLogger } from 'fastify';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import { errors } from '../../../platform/errors/index.js';
 import { listAcademicYears } from '../../core-settings/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { parentLogins } from '../../students/index.js';
 import { concessionRepo } from '../repo/concession.repo.js';
 import { finesRepo, type DueForFines } from '../repo/fines.repo.js';
@@ -144,7 +144,7 @@ export function remindersService(ctx: PlatformContext) {
         await notify(tx, {
           userIds: p.userIds,
           type: 'fees.reminder',
-          title: `Fee reminder for ${p.firstName}`,
+          title: words('Fee reminder for {name}', { name: p.firstName }),
           body: owed.text,
           link: familyLink('fees.child', studentId),
           dedupeKey: `fees.reminder:${studentId}:${todayIst()}`,

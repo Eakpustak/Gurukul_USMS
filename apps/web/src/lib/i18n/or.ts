@@ -526,5 +526,60 @@ const odia: Record<string, string> = {
   'The school changed its payment gateway. Start the payment again.':
     'ସ୍କୁଲ ଏହାର ପେମେଣ୍ଟ ଗେଟୱେ ବଦଳାଇଛି। ପେମେଣ୍ଟ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ।',
   "We couldn't verify this payment.": 'ଆମେ ଏହି ପେମେଣ୍ଟ ଯାଞ୍ଚ କରିପାରିଲୁ ନାହିଁ।',
+  // Notifications to parents (words(…) in the API)
+  '{name} is marked absent today': '{name} ଆଜି ଅନୁପସ୍ଥିତ ଦର୍ଜ ହୋଇଛନ୍ତି',
+  'If this is not right, please contact the class teacher.':
+    'ଯଦି ଏହା ଠିକ୍ ନୁହେଁ, ଦୟାକରି ଶ୍ରେଣୀ ଶିକ୍ଷକଙ୍କ ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।',
+  "{name}'s attendance today was corrected": '{name}ଙ୍କ ଆଜିର ଉପସ୍ଥିତି ସଂଶୋଧନ କରାଗଲା',
+  'Now marked {status}.': 'ଏବେ ଦର୍ଜ ଅଛି: {status}।',
+  'Leave for {name} approved': '{name}ଙ୍କ ଛୁଟି ମଞ୍ଜୁର',
+  'Leave for {name} was not approved': '{name}ଙ୍କ ଛୁଟି ମଞ୍ଜୁର ହେଲା ନାହିଁ',
+  'New notice: {title}': 'ନୂଆ ସୂଚନା: {title}',
+  'Class diary for {section}: {date}': '{section}ର ଶ୍ରେଣୀ ଡାଏରୀ: {date}',
+  'Please confirm you’ve seen the class diary for {section}: {date}':
+    'ଦୟାକରି ନିଶ୍ଚିତ କରନ୍ତୁ ଯେ ଆପଣ {section}ର ଶ୍ରେଣୀ ଡାଏରୀ ଦେଖିଛନ୍ତି: {date}',
+  'Open it on the Class diary card and tap Seen.': 'ଏହାକୁ ଶ୍ରେଣୀ ଡାଏରୀ କାର୍ଡରେ ଖୋଲି ଦେଖିଲି ଦବାନ୍ତୁ।',
+  'A note in the diary about {name}': 'ଡାଏରୀରେ {name}ଙ୍କ ବିଷୟରେ ଗୋଟିଏ ନୋଟ୍',
+  'A note in the diary about your child': 'ଡାଏରୀରେ ଆପଣଙ୍କ ପିଲା ବିଷୟରେ ଗୋଟିଏ ନୋଟ୍',
+  'Open the diary to read it.': 'ପଢ଼ିବା ପାଇଁ ଡାଏରୀ ଖୋଲନ୍ତୁ।',
+  'New event: {title}': 'ନୂଆ କାର୍ଯ୍ୟକ୍ରମ: {title}',
+  'Event changed: {title}': 'କାର୍ଯ୍ୟକ୍ରମ ବଦଳିଲା: {title}',
+  'Date sheet changed: {exam}': 'ଡେଟ୍ ସିଟ୍ ବଦଳିଲା: {exam}',
+  'Date sheet: {exam}': 'ଡେଟ୍ ସିଟ୍: {exam}',
+  '{exam} results corrected': '{exam}ର ଫଳାଫଳ ସଂଶୋଧନ କରାଗଲା',
+  '{exam} results are out': '{exam}ର ଫଳାଫଳ ବାହାରିଲା',
+  '{class}: see them in the app.': '{class}: ଆପ୍‌ରେ ଦେଖନ୍ତୁ।',
+  'Fee payment received': 'ଫି ପେମେଣ୍ଟ ମିଳିଲା',
+  'Fee reminder for {name}': '{name}ଙ୍କ ଫି ପାଇଁ ସ୍ମାରକ',
+  "The school nurse updated {name}'s health record": 'ସ୍କୁଲ ନର୍ସ {name}ଙ୍କ ସ୍ୱାସ୍ଥ୍ୟ ରେକର୍ଡ ଅଦ୍ୟତନ କଲେ',
+  "The school nurse didn't change {name}'s health record":
+    'ସ୍କୁଲ ନର୍ସ {name}ଙ୍କ ସ୍ୱାସ୍ଥ୍ୟ ରେକର୍ଡ ବଦଳାଇଲେ ନାହିଁ',
+  'Your suggested changes are now on the record.': 'ଆପଣଙ୍କ ପରାମର୍ଶ ଦିଆଯାଇଥିବା ପରିବର୍ତ୍ତନ ଏବେ ରେକର୍ଡରେ ଅଛି।',
+  '{name} came to the sick room': '{name} ଅସୁସ୍ଥ କକ୍ଷକୁ ଆସିଥିଲେ',
+  '{subject} homework checked: {mark}': '{subject} ଗୃହକାର୍ଯ୍ୟ ଯାଞ୍ଚ ହେଲା: {mark}',
+  '{subject} homework sent back to redo': '{subject} ଗୃହକାର୍ଯ୍ୟ ପୁଣି କରିବାକୁ ଫେରାଇଦିଆଗଲା',
+  '{subject} homework: {title}': '{subject} ଗୃହକାର୍ଯ୍ୟ: {title}',
+  '{name} was not at the hostel roll-call tonight': '{name} ଆଜି ରାତିର ହଷ୍ଟେଲ ହାଜିରାରେ ନଥିଲେ',
+  'The warden is looking into it. Please call the school if you know where your child is.':
+    'ୱାର୍ଡେନ ଏହା ଦେଖୁଛନ୍ତି। ଆପଣଙ୍କ ପିଲା କେଉଁଠି ଅଛି ଜାଣିଥିଲେ ଦୟାକରି ସ୍କୁଲକୁ ଫୋନ୍ କରନ୍ତୁ।',
+  "{name}'s home visit is approved": '{name}ଙ୍କ ଘରକୁ ଯିବା ମଞ୍ଜୁର ହୋଇଛି',
+  "{name}'s outing is approved": '{name}ଙ୍କ ବାହାରକୁ ଯିବା ମଞ୍ଜୁର ହୋଇଛି',
+  "{name}'s home visit was not approved": '{name}ଙ୍କ ଘରକୁ ଯିବା ମଞ୍ଜୁର ହେଲା ନାହିଁ',
+  "{name}'s outing was not approved": '{name}ଙ୍କ ବାହାରକୁ ଯିବା ମଞ୍ଜୁର ହେଲା ନାହିଁ',
+  '{name} has left the hostel with {person}': '{name} {person}ଙ୍କ ସହ ହଷ୍ଟେଲରୁ ଯାଇଛନ୍ତି',
+  '{name} is back in the hostel (late)': '{name} ହଷ୍ଟେଲକୁ ଫେରିଛନ୍ତି (ଡେରିରେ)',
+  '{name} is back in the hostel': '{name} ହଷ୍ଟେଲକୁ ଫେରିଛନ୍ତି',
+  'Library book overdue: {book} ({name})': 'ଲାଇବ୍ରେରୀ ବହି ଫେରାଇବାରେ ଡେରି: {book} ({name})',
+  'Library book overdue: {book}': 'ଲାଇବ୍ରେରୀ ବହି ଫେରାଇବାରେ ଡେରି: {book}',
+  '{name} may leave school early with {person} ({relation})':
+    '{name} {person} ({relation})ଙ୍କ ସହ ସ୍କୁଲରୁ ଶୀଘ୍ର ଯାଇପାରିବେ',
+  "Reason: {reason}. Tell the school at once if you didn't expect this.":
+    'କାରଣ: {reason}। ଯଦି ଆପଣ ଏହା ଆଶା କରିନଥିଲେ, ତୁରନ୍ତ ସ୍କୁଲକୁ ଜଣାନ୍ତୁ।',
+  '{person} ({relation}) can now collect {name}': '{person} ({relation}) ଏବେ {name}ଙ୍କୁ ନେଇଯାଇପାରିବେ',
+  '{person} can no longer collect {name}': '{person} ଆଉ {name}ଙ୍କୁ ନେଇଯାଇପାରିବେ ନାହିଁ',
+  'The school added them to the list of people who may collect your child. Tell the office if this is wrong.':
+    'ସ୍କୁଲ ତାଙ୍କୁ ଆପଣଙ୍କ ପିଲାକୁ ନେଇଯାଇପାରୁଥିବା ଲୋକଙ୍କ ତାଲିକାରେ ଯୋଡ଼ିଛି। ଏହା ଭୁଲ୍ ହେଲେ ଅଫିସକୁ ଜଣାନ୍ତୁ।',
+  'The school removed them from the list of people who may collect your child.':
+    'ସ୍କୁଲ ତାଙ୍କୁ ଆପଣଙ୍କ ପିଲାକୁ ନେଇଯାଇପାରୁଥିବା ଲୋକଙ୍କ ତାଲିକାରୁ ହଟାଇଛି।',
 };
 export default odia;

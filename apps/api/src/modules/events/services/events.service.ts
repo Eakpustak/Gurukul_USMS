@@ -19,7 +19,7 @@ import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses } from '../../academics/index.js';
 import { publishedExams } from '../../exams/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { staffRoles, usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn, holidaysBetween } from '../../core-settings/index.js';
 import { coversTakenBy } from '../../timetable/index.js';
@@ -258,7 +258,7 @@ export function eventsService(ctx: PlatformContext) {
     return notify(tx, {
       userIds,
       type: 'events.event.announced',
-      title: `${isNew ? 'New event' : 'Event changed'}: ${e.title}`,
+      title: words(isNew ? 'New event: {title}' : 'Event changed: {title}', { title: e.title }),
       body: when(e),
       link: `/events?month=${fromDbDate(e.startDate).slice(0, 7)}`,
       data: { eventId: e.id },

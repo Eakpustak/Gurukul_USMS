@@ -10,7 +10,7 @@ import {
 import type { z } from 'zod';
 import type { AuditRequestMeta, PlatformContext } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { parentLogins, placements, studentWithGuardians } from '../../students/index.js';
 import { healthRepo } from '../repo/health.repo.js';
 import { sealer } from './sealed.js';
@@ -116,7 +116,7 @@ export function visitsService(ctx: PlatformContext) {
             told = await notify(tx, {
               userIds: p.userIds,
               type: 'health.visit',
-              title: `${p.firstName} came to the sick room`,
+              title: words('{name} came to the sick room', { name: p.firstName }),
               body: [
                 `Complaint: ${body.complaint}.`,
                 body.treatment ? `What was done: ${body.treatment}` : null,

@@ -20,7 +20,7 @@ import type {
   Tx,
 } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { markReadByKey, notify } from '../../core-notifications/index.js';
+import { markReadByKey, notify, words } from '../../core-notifications/index.js';
 import { usersWithPermission } from '../../core-rbac/index.js';
 import { parentLogins, placements, studentWithGuardians } from '../../students/index.js';
 import { passesRepo } from '../repo/passes.repo.js';
@@ -121,8 +121,14 @@ export function passesService(ctx: PlatformContext) {
     return notify(tx, {
       userIds: child.userIds,
       type: 'visitors.pass.approved',
-      title: `${child.firstName} may leave school early with ${r.collectorName} (${r.collectorRelation})`,
-      body: `Reason: ${r.reason}. Tell the school at once if you didn't expect this.`,
+      title: words('{name} may leave school early with {person} ({relation})', {
+        name: child.firstName,
+        person: r.collectorName,
+        relation: r.collectorRelation,
+      }),
+      body: words("Reason: {reason}. Tell the school at once if you didn't expect this.", {
+        reason: r.reason,
+      }),
       link: familyLink(undefined, r.studentId),
       data: { passId: r.id, studentId: r.studentId },
       dedupeKey: `visitors.pass.approved:${r.id}`,

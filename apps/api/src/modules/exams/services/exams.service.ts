@@ -21,7 +21,7 @@ import type {
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getClass, listYearClasses } from '../../academics/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import {
   getAcademicYear,
   listAcademicYears,
@@ -157,7 +157,9 @@ export function examsService(ctx: PlatformContext) {
     const span = `${showDay(dates[0]!)}${dates.length > 1 ? ` – ${showDay(dates.at(-1)!)}` : ''}`;
     const message = {
       type: 'exams.datesheet.published',
-      title: `${change ? 'Date sheet changed' : 'Date sheet'}: ${exam.name}`,
+      title: words(change ? 'Date sheet changed: {exam}' : 'Date sheet: {exam}', {
+        exam: exam.name,
+      }),
       body: `${cls.label} · ${span} · ${dates.length} ${dates.length === 1 ? 'paper' : 'papers'}`,
       data: { examId: exam.id },
     };
