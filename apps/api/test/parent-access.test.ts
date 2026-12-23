@@ -308,6 +308,7 @@ describe('parent sign-in methods (per school)', () => {
     expect((await api('GET', '/auth/methods')).json()).toEqual({
       parent: ['phone_otp'],
       google: null,
+      languages: [],
     });
     expect(
       (await api('PUT', '/settings/sign-in', office, { parentMethods: ['email_otp'] })).statusCode,

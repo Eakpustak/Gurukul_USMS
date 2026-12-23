@@ -3656,6 +3656,7 @@ export interface paths {
                             google: {
                                 clientId: string;
                             } | null;
+                            languages: ("hi" | "or")[];
                         };
                     };
                 };

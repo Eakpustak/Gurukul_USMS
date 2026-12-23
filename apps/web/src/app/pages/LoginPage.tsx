@@ -1,6 +1,6 @@
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { Blocks, Eye, EyeOff, History, ShieldCheck } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import {
   IndianMobileSchema,
@@ -11,6 +11,15 @@ import { Button, Field, Input, Logo, RequestIdChip, ThemeSwitch, tabKeys } from 
 import { api, ApiError, unwrap } from '../../lib/api';
 import { isApp } from '../../lib/app';
 import { useAuth } from '../../lib/auth';
+import { bootstrapKey } from '../../lib/bootstrap';
+import {
+  chosenLanguage,
+  LANG_NAME,
+  rememberLanguage,
+  t,
+  useLanguage,
+  type Lang,
+} from '../../lib/i18n';
 import { changeSchool } from '../native/change';
 import { savedSchool } from '../native/school';
 import { GoogleButton, OrDivider } from './GoogleButton';
@@ -39,10 +48,10 @@ const failure = (err: unknown): Failure =>
   err instanceof ApiError
     ? {
         message:
-          err.status === 429 ? 'Too many attempts. Wait a minute, then try again.' : err.message,
+          err.status === 429 ? t('Too many attempts. Wait a minute, then try again.') : err.message,
         requestId: err.requestId,
       }
-    : { message: "Can't reach the server. Check your connection and try again." };
+    : { message: t('Can’t reach the server. Check your connection and try again.') };
 
 /** What the sign-in page offers at this school (parent methods, Google). */
 const useMethods = () =>
@@ -110,6 +119,29 @@ export function LoginPage() {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; requestId?: string } | null>(null);
+  const methods = useMethods();
+  const qc = useQueryClient();
+  // Parents may read this page in a language the school has on (docs/I18N.md); staff in English.
+  const offered: Lang[] = ['en', ...(methods.data?.languages ?? [])];
+  const [picked, setPicked] = useState(chosenLanguage);
+  const parentLang = picked && offered.includes(picked) ? picked : 'en';
+  const lang = useLanguage(mode === 'parent' && !needsCode ? parentLang : 'en');
+  const pick = (l: Lang) => {
+    rememberLanguage(l);
+    setPicked(l);
+  };
+  // A language chosen here becomes the parent's own, so the app opens in it.
+  const parentDone = async () => {
+    if (picked && offered.includes(picked)) {
+      try {
+        await unwrap(api.PATCH('/api/v1/me', { body: { locale: picked } }));
+        await qc.invalidateQueries({ queryKey: bootstrapKey });
+      } catch {
+        // Not worth stopping the sign-in for; the language can be changed on the home screen.
+      }
+    }
+    void navigate({ to: '/' });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -177,7 +209,7 @@ export function LoginPage() {
               {(
                 [
                   ['staff', 'School staff'],
-                  ['parent', 'Parent'],
+                  ['parent', t('Parent')],
                 ] as const
               ).map(([key, label]) => (
                 <button
@@ -203,7 +235,12 @@ export function LoginPage() {
             {needsCode ? (
               <AuthenticatorCode onDone={next} />
             ) : mode === 'parent' ? (
-              <ParentSignIn onDone={() => void navigate({ to: '/' })} />
+              <div key={lang} lang={lang} className="flex flex-col gap-5">
+                {offered.length > 1 ? (
+                  <SignInLanguages choices={offered} now={parentLang} onPick={pick} />
+                ) : null}
+                <ParentSignIn onDone={() => void parentDone()} />
+              </div>
             ) : (
               <form onSubmit={submit} noValidate className="flex flex-col gap-4 sm:gap-6">
                 <div className="flex flex-col gap-1.5">
@@ -313,7 +350,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
   const method = chosen && offered.includes(chosen) ? chosen : offered[0];
 
   if (methods.isError) {
-    return <p className="text-sm text-danger">Can’t load the sign-in options. Try again.</p>;
+    return <p className="text-sm text-danger">{t('Can’t load the sign-in options. Try again.')}</p>;
   }
   if (!methods.data) return <div className="h-64" aria-busy />;
   if (!method) {
@@ -321,7 +358,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
       <GoogleBlock onDone={onDone} />
     ) : (
       <p className="text-sm text-muted">
-        Parent sign-in isn’t available at this school yet. Ask the school office.
+        {t('Parent sign-in isn’t available at this school yet. Ask the school office.')}
       </p>
     );
   }
@@ -329,7 +366,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
     <div className="flex flex-col gap-5">
       <GoogleBlock onDone={onDone} />
       {offered.length > 1 ? (
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sign in with">
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('Sign in with')}>
           {offered.map((m) => (
             <button
               key={m}
@@ -343,7 +380,7 @@ function ParentSignIn({ onDone }: { onDone: () => void }) {
                   : 'border-border text-muted hover:text-text'
               }`}
             >
-              {PARENT_LOGIN_METHOD_LABEL[m]}
+              {t(PARENT_LOGIN_METHOD_LABEL[m])}
             </button>
           ))}
         </div>
@@ -405,13 +442,14 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-2xl font-semibold tracking-[-0.03em]">Parent sign-in</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.03em]">{t('Parent sign-in')}</h2>
         <p className="text-sm text-muted">
-          Use the mobile number or email you gave the school, and the password from the school
-          office.
+          {t(
+            'Use the mobile number or email you gave the school, and the password from the school office.',
+          )}
         </p>
       </div>
-      <Field label="Mobile number or email">
+      <Field label={t('Mobile number or email')}>
         {(p) => (
           <Input
             {...p}
@@ -422,12 +460,12 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
             autoFocus
             value={who}
             onChange={(e) => setWho(e.target.value)}
-            placeholder="98765 43210 or name@example.com"
+            placeholder={t('98765 43210 or name@example.com')}
             className="h-12"
           />
         )}
       </Field>
-      <Field label="Password">
+      <Field label={t('Password')}>
         {(p) => (
           <div className="relative">
             <Input
@@ -442,7 +480,7 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
               type="button"
               onClick={() => setShow((v) => !v)}
               className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-md text-muted hover:text-text"
-              aria-label={show ? 'Hide password' : 'Show password'}
+              aria-label={show ? t('Hide password') : t('Show password')}
               aria-pressed={show}
             >
               {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -452,11 +490,12 @@ function ParentPassword({ onDone }: { onDone: () => void }) {
       </Field>
       <ErrorBox error={error} />
       <Button type="submit" variant="primary" size="lg" loading={busy} disabled={!id || !password}>
-        Sign in
+        {t('Sign in')}
       </Button>
       <p className="text-[0.929rem] text-muted">
-        First time? You’ll choose your own password after signing in. Forgot it? The school office
-        can give you a new one.
+        {t(
+          'First time? You’ll choose your own password after signing in. Forgot it? The school office can give you a new one.',
+        )}
       </p>
     </form>
   );
@@ -506,19 +545,22 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
     <form onSubmit={sent ? verify : send} noValidate className="flex flex-col gap-4 sm:gap-6">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-2xl font-semibold tracking-[-0.03em]">
-          {sent ? 'Enter your code' : 'Parent sign-in'}
+          {sent ? t('Enter your code') : t('Parent sign-in')}
         </h2>
         <p className="text-sm text-muted">
           {sent
-            ? `If ${to} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.`
+            ? t(
+                'If {to} is registered with the school, a 6-digit code is on its way. It works for 5 minutes.',
+                { to },
+              )
             : channel === 'phone'
-              ? 'Use the mobile number you gave the school. We’ll text you a code.'
-              : 'Use the email you gave the school. We’ll email you a code.'}
+              ? t('Use the mobile number you gave the school. We’ll text you a code.')
+              : t('Use the email you gave the school. We’ll email you a code.')}
         </p>
       </div>
 
       {sent ? (
-        <Field label="6-digit code">
+        <Field label={t('6-digit code')}>
           {(p) => (
             <Input
               {...p}
@@ -534,7 +576,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
           )}
         </Field>
       ) : (
-        <Field label={channel === 'phone' ? 'Mobile number' : 'Email'}>
+        <Field label={channel === 'phone' ? t('Mobile number') : t('Email')}>
           {(p) => (
             <Input
               {...p}
@@ -560,7 +602,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
         loading={busy}
         disabled={sent ? code.length !== 6 : !ready}
       >
-        {sent ? 'Sign in' : 'Send code'}
+        {sent ? t('Sign in') : t('Send code')}
       </Button>
 
       {sent ? (
@@ -573,7 +615,7 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
               setError(null);
             }}
           >
-            {channel === 'phone' ? 'Change number' : 'Change email'}
+            {channel === 'phone' ? t('Change number') : t('Change email')}
           </button>
           <button
             type="button"
@@ -581,12 +623,12 @@ function CodeSignIn({ channel, onDone }: { channel: 'phone' | 'email'; onDone: (
             disabled={busy}
             onClick={() => void send()}
           >
-            Send a new code
+            {t('Send a new code')}
           </button>
         </div>
       ) : (
         <p className="text-[0.929rem] text-muted">
-          No code? The school office turns the parent app on for you.
+          {t('No code? The school office turns the parent app on for you.')}
         </p>
       )}
     </form>
@@ -652,6 +694,38 @@ function AuthenticatorCode({ onDone }: { onDone: () => void }) {
         <p>Lost your phone and your recovery codes? Ask your school’s Super Admin to reset it.</p>
       </div>
     </form>
+  );
+}
+
+/** Languages the school has on, before signing in; each in its own script. */
+function SignInLanguages({
+  choices,
+  now,
+  onPick,
+}: {
+  choices: Lang[];
+  now: Lang;
+  onPick: (l: Lang) => void;
+}) {
+  return (
+    <div role="group" aria-label={t('Language')} className="flex flex-wrap gap-1">
+      {choices.map((l) => (
+        <button
+          key={l}
+          type="button"
+          lang={l}
+          aria-pressed={l === now}
+          onClick={() => onPick(l)}
+          className={`min-h-9 rounded-full border touch:min-h-11 px-3 text-sm focus-visible:outline-none focus-visible:shadow-focus ${
+            l === now
+              ? 'border-brand bg-brand/10 font-medium text-text'
+              : 'border-border text-muted hover:text-text'
+          }`}
+        >
+          {LANG_NAME[l]}
+        </button>
+      ))}
+    </div>
   );
 }
 

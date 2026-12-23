@@ -34,6 +34,30 @@ export function t(text: string, vars?: Record<string, string | number>): string 
 
 export const language = () => current;
 
+const CHOSEN = 'usms.lang';
+const isLang = (v: unknown): v is Lang => v === 'en' || v === 'hi' || v === 'or';
+
+/**
+ * The language last chosen on this phone or computer, for the sign-in page before anyone has
+ * signed in; null when nobody chose one here. Not private: it is only a language.
+ */
+export function chosenLanguage(): Lang | null {
+  try {
+    const v = localStorage.getItem(CHOSEN);
+    return isLang(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberLanguage(lang: Lang) {
+  try {
+    localStorage.setItem(CHOSEN, lang);
+  } catch {
+    // Private browsing without storage: the choice lasts until the page closes.
+  }
+}
+
 /** For `Intl` (use `dateFormat` in lib/dates.ts for dates): Indian formats in the chosen language, always with 0–9 digits. */
 export const intlLocale = () => (current === 'en' ? 'en-IN' : `${current}-IN-u-nu-latn`);
 

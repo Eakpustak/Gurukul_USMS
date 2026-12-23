@@ -11,6 +11,7 @@ import {
   HOSTEL_OUTING_STATUS_LABEL,
   LEAVE_STATUS_LABEL,
   LIBRARY_CATEGORY_LABEL,
+  PARENT_LOGIN_METHOD_LABEL,
   PAYMENT_MODE_LABEL,
   RELATION_LABEL,
   RESULT_OUTCOME_LABEL,
@@ -19,7 +20,7 @@ import {
 import { THEMES } from '@usms/ui';
 import { formatDate, formatToday, timeAgo } from './format';
 import { choicesOf, languageOf } from '../app/shell/LanguagePicker';
-import { setLanguage, t } from './i18n';
+import { chosenLanguage, rememberLanguage, setLanguage, t } from './i18n';
 import hi from './i18n/hi';
 import odia from './i18n/or';
 
@@ -49,6 +50,7 @@ for (const labels of [
   HOSTEL_OUTING_STATUS_LABEL,
   LEAVE_STATUS_LABEL,
   LIBRARY_CATEGORY_LABEL,
+  PARENT_LOGIN_METHOD_LABEL,
   PAYMENT_MODE_LABEL,
   RELATION_LABEL,
   RESULT_OUTCOME_LABEL,
@@ -62,6 +64,15 @@ const slots = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 afterEach(() => setLanguage('en', {}));
 
 describe('parent app languages', () => {
+  it('remembers the language chosen before signing in, and ignores anything else', () => {
+    localStorage.removeItem('usms.lang');
+    expect(chosenLanguage()).toBeNull();
+    rememberLanguage('or');
+    expect(chosenLanguage()).toBe('or');
+    localStorage.setItem('usms.lang', 'fr');
+    expect(chosenLanguage()).toBeNull();
+    localStorage.removeItem('usms.lang');
+  });
   it('finds the texts in the code', () => {
     expect(used.size).toBeGreaterThan(200);
   });
