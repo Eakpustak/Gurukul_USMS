@@ -1,11 +1,13 @@
 import type { Problem } from '@usms/shared';
+import { t } from './i18n';
 
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly problem: Partial<Problem> & Record<string, unknown>,
   ) {
-    super(problem.detail ?? problem.title ?? `Request failed (${status})`);
+    // In the parent's language when the dictionary has it (i18n/server-texts.ts); else as sent.
+    super(t(problem.detail ?? problem.title ?? `Request failed (${status})`));
     this.name = 'ApiError';
   }
   get code() {

@@ -477,5 +477,56 @@ const hi: Record<string, string> = {
   'Google sign-in couldn’t load. Check your connection, or sign in another way.':
     'Google साइन इन नहीं खुला। इंटरनेट जाँचें, या दूसरे तरीके से साइन इन करें।',
   or: 'या',
+  // Errors from the server (server-texts.ts)
+  'Email or password is incorrect.': 'ईमेल या पासवर्ड गलत है।',
+  'No login at this school uses that Google account. Sign in another way, or ask the school office.':
+    'इस स्कूल में कोई लॉगिन इस Google खाते से नहीं जुड़ा है। दूसरे तरीके से साइन इन करें, या स्कूल ऑफ़िस से पूछें।',
+  'That code is wrong or has expired. Ask for a new one.':
+    'यह कोड गलत है या इसका समय निकल गया। नया कोड माँगें।',
+  'Sign-in with a mobile number is off for this school.': 'इस स्कूल में मोबाइल नंबर से साइन इन बंद है।',
+  'Sign-in with an email code is off for this school.': 'इस स्कूल में ईमेल कोड से साइन इन बंद है।',
+  "Text messages aren't set up yet. Ask the school office.": 'SMS अभी चालू नहीं हैं। स्कूल ऑफ़िस से पूछें।',
+  "Email isn't set up yet. Ask the school office.": 'ईमेल अभी चालू नहीं है। स्कूल ऑफ़िस से पूछें।',
+  'Google sign-in is off for this school.': 'इस स्कूल में Google से साइन इन बंद है।',
+  'Google sign-in didn’t go through. Try again.': 'Google से साइन इन नहीं हुआ। फिर कोशिश करें।',
+  'Your session has ended. Sign in again.': 'आपका सत्र खत्म हो गया। फिर साइन इन करें।',
+  'Your session has expired. Sign in again.': 'आपके सत्र का समय निकल गया। फिर साइन इन करें।',
+  'Your current password is not right.': 'आपका मौजूदा पासवर्ड सही नहीं है।',
+  'Choose your own password to continue.': 'आगे बढ़ने के लिए अपना पासवर्ड चुनें।',
+  "Your school's access is paused. Contact support.":
+    'आपके स्कूल की पहुँच अभी रुकी हुई है। सहायता से संपर्क करें।',
+  'Sign in to continue.': 'आगे बढ़ने के लिए साइन इन करें।',
+  "You don't have access to this.": 'आपको यह देखने की अनुमति नहीं है।',
+  'The school is closed on all of those days.': 'उन सभी दिनों में स्कूल बंद है।',
+  'There is already a leave request for some of those days.':
+    'उनमें से कुछ दिनों के लिए छुट्टी पहले से माँगी गई है।',
+  'Only a request that is still waiting can be withdrawn.':
+    'सिर्फ़ वही अनुरोध वापस लिया जा सकता है जिस पर अभी फ़ैसला नहीं हुआ।',
+  'This request has already been decided.': 'इस अनुरोध पर फ़ैसला हो चुका है।',
+  'This homework is already handed in and can’t be changed.':
+    'यह होमवर्क जमा हो चुका है और अब बदला नहीं जा सकता।',
+  'Write an answer or add a photo or PDF before handing in.':
+    'जमा करने से पहले जवाब लिखें या फ़ोटो या PDF जोड़ें।',
+  'This page doesn’t ask parents to confirm.': 'इस पेज पर अभिभावकों से पुष्टि नहीं माँगी गई है।',
+  "The school hasn't shared health records in the app yet.":
+    'स्कूल ने अभी ऐप में स्वास्थ्य रिकॉर्ड साझा नहीं किए हैं।',
+  'A suggestion for this child is already waiting for the school nurse.':
+    'इस बच्चे का एक सुझाव पहले से स्कूल नर्स के पास रुका हुआ है।',
+  'A suggestion for this child is already waiting.': 'इस बच्चे का एक सुझाव पहले से रुका हुआ है।',
+  'Nothing was changed.': 'कुछ भी नहीं बदला गया।',
+  'This child already has an outing asked for or under way.':
+    'इस बच्चे के लिए बाहर जाने की अनुमति पहले से माँगी गई है या वह बाहर है।',
+  'This outing can no longer be cancelled.': 'इस बाहर जाने को अब रद्द नहीं किया जा सकता।',
+  'This has already been decided or cancelled.': 'इस पर फ़ैसला हो चुका है या यह रद्द हो चुका है।',
+  'The school hasn’t published a privacy notice yet.': 'स्कूल ने अभी गोपनीयता सूचना प्रकाशित नहीं की है।',
+  'The privacy notice has changed. Read the new one, then answer.':
+    'गोपनीयता सूचना बदल गई है। नई सूचना पढ़ें, फिर जवाब दें।',
+  'This student has left the school.': 'यह विद्यार्थी स्कूल छोड़ चुका है।',
+  "The school doesn't take fees online yet.": 'स्कूल अभी ऑनलाइन फ़ीस नहीं लेता।',
+  'The fees changed since you opened this page. Reload and try again.':
+    'यह पेज खोलने के बाद फ़ीस बदल गई है। पेज फिर से खोलें और कोशिश करें।',
+  'The school changed its payment gateway. Start the payment again.':
+    'स्कूल ने भुगतान का तरीका बदल दिया है। भुगतान फिर से शुरू करें।',
+  "We couldn't verify this payment.": 'हम इस भुगतान की पुष्टि नहीं कर पाए।',
 };
 export default hi;
