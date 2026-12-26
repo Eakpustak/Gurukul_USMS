@@ -4082,6 +4082,22 @@ export interface paths {
                                 title: string;
                                 body: string | null;
                                 link: string | null;
+                                text: {
+                                    title?: {
+                                        key: string;
+                                        vars?: {
+                                            [key: string]: string | number;
+                                        };
+                                        labels?: string[];
+                                    };
+                                    body?: {
+                                        key: string;
+                                        vars?: {
+                                            [key: string]: string | number;
+                                        };
+                                        labels?: string[];
+                                    };
+                                } | null;
                                 readAt: string | null;
                                 createdAt: string;
                             }[];
@@ -4135,6 +4151,22 @@ export interface paths {
                             title: string;
                             body: string | null;
                             link: string | null;
+                            text: {
+                                title?: {
+                                    key: string;
+                                    vars?: {
+                                        [key: string]: string | number;
+                                    };
+                                    labels?: string[];
+                                };
+                                body?: {
+                                    key: string;
+                                    vars?: {
+                                        [key: string]: string | number;
+                                    };
+                                    labels?: string[];
+                                };
+                            } | null;
                             readAt: string | null;
                             createdAt: string;
                         };

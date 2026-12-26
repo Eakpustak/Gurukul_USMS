@@ -21,7 +21,7 @@ import type {
 } from '../../../platform/context.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { markReadByKey, notify } from '../../core-notifications/index.js';
+import { markReadByKey, notify, words } from '../../core-notifications/index.js';
 import { listYearClasses } from '../../academics/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { staffRoles, usersHolding } from '../../core-rbac/index.js';
@@ -172,7 +172,7 @@ export function communicationService(ctx: PlatformContext) {
     await notify(tx, {
       userIds: people.map((p) => p.id).filter((id) => id !== actorId),
       type: 'communication.notice.published',
-      title: `New notice: ${n.title}`,
+      title: words('New notice: {title}', { title: n.title }),
       link: `/notices/${n.id}`,
       data: { noticeId: n.id },
       dedupeKey: notificationKey(n.id),

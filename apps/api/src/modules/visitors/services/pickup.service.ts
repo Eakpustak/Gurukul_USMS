@@ -16,7 +16,7 @@ import type {
   Tx,
 } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import {
   findActiveStudents,
   parentLogins,
@@ -71,12 +71,21 @@ export function pickupService(ctx: PlatformContext) {
       type: `visitors.pickup.${kind}`,
       title:
         kind === 'added'
-          ? `${person.name} (${person.relation}) can now collect ${child.firstName}`
-          : `${person.name} can no longer collect ${child.firstName}`,
+          ? words('{person} ({relation}) can now collect {name}', {
+              person: person.name,
+              relation: person.relation,
+              name: child.firstName,
+            })
+          : words('{person} can no longer collect {name}', {
+              person: person.name,
+              name: child.firstName,
+            }),
       body:
         kind === 'added'
-          ? 'The school added them to the list of people who may collect your child. Tell the office if this is wrong.'
-          : 'The school removed them from the list of people who may collect your child.',
+          ? words(
+              'The school added them to the list of people who may collect your child. Tell the office if this is wrong.',
+            )
+          : words('The school removed them from the list of people who may collect your child.'),
       link: familyLink(undefined, studentId),
       data: { studentId },
       dedupeKey: `visitors.pickup.${kind}:${person.id}`,

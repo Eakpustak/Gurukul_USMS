@@ -10,7 +10,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { getSectionPlacement, sectionSubjects } from '../../academics/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { parentLogins, sectionRoster } from '../../students/index.js';
@@ -113,8 +113,10 @@ export function diaryNotesService(ctx: PlatformContext) {
           const told = await notify(tx, {
             userIds: (child?.userIds ?? []).filter((id) => mayRead.has(id)),
             type: 'diary.note.sent',
-            title: `A note in the diary about ${child?.firstName ?? 'your child'}`,
-            body: 'Open the diary to read it.',
+            title: child
+              ? words('A note in the diary about {name}', { name: child.firstName })
+              : words('A note in the diary about your child'),
+            body: words('Open the diary to read it.'),
             link: familyLink('diary.child', studentId),
             data: { noteId: note.id, studentId },
             dedupeKey: `diary.note:${note.id}`,

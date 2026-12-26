@@ -13,7 +13,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { schoolDays } from '../../core-settings/index.js';
-import { markReadByKey, notify } from '../../core-notifications/index.js';
+import { markReadByKey, notify, words } from '../../core-notifications/index.js';
 import { isGuardianOf, placements, type StudentPlacement } from '../../students/index.js';
 import { fromDbDate, leaveRepo, toDbDate, type LeaveRow } from '../repo/attendance.repo.js';
 
@@ -150,8 +150,8 @@ export function leaveService(ctx: PlatformContext) {
           type: `attendance.leave.${to}`,
           title:
             to === 'approved'
-              ? `Leave for ${first} approved`
-              : `Leave for ${first} was not approved`,
+              ? words('Leave for {name} approved', { name: first })
+              : words('Leave for {name} was not approved', { name: first }),
           body: range(fromDbDate(r.fromDate), fromDbDate(r.toDate)),
           link: familyLink('attendance.leave', r.studentId),
           dedupeKey: `attendance.leave.decided:${id}`,

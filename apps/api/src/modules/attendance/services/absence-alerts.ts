@@ -6,7 +6,7 @@ import {
   familyLink,
 } from '@usms/shared';
 import type { PlatformContext } from '../../../platform/context.js';
-import { notify, recipientsOf } from '../../core-notifications/index.js';
+import { notify, recipientsOf, words } from '../../core-notifications/index.js';
 import { parentLogins } from '../../students/index.js';
 import { leaveRepo } from '../repo/attendance.repo.js';
 
@@ -35,8 +35,8 @@ export function absenceAlerts(ctx: PlatformContext) {
       await notify(ctx.db, {
         userIds: k.userIds,
         type: 'attendance.absent',
-        title: `${k.firstName} is marked absent today`,
-        body: 'If this is not right, please contact the class teacher.',
+        title: words('{name} is marked absent today', { name: k.firstName }),
+        body: words('If this is not right, please contact the class teacher.'),
         link: familyLink('attendance.child', studentId),
         dedupeKey: `attendance.absent:${studentId}:${e.date}`,
       });
@@ -52,8 +52,10 @@ export function absenceAlerts(ctx: PlatformContext) {
       await notify(ctx.db, {
         userIds,
         type: 'attendance.corrected',
-        title: `${k.firstName}'s attendance today was corrected`,
-        body: `Now marked ${ATTENDANCE_STATUS_LABEL[c.status]}.`,
+        title: words("{name}'s attendance today was corrected", { name: k.firstName }),
+        body: words('Now marked {status}.', { status: ATTENDANCE_STATUS_LABEL[c.status] }, [
+          'status',
+        ]),
         link: familyLink('attendance.child', c.studentId),
         dedupeKey: `attendance.corrected:${c.studentId}:${e.date}`,
       });

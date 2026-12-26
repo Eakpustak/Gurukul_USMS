@@ -20,7 +20,7 @@ import type {
   Tx,
 } from '../../../platform/context.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
-import { markReadByKey, notify } from '../../core-notifications/index.js';
+import { markReadByKey, notify, words } from '../../core-notifications/index.js';
 import { usersWithPermission } from '../../core-rbac/index.js';
 import { isGuardianOf, parentLogins, placements } from '../../students/index.js';
 import { healthRepo } from '../repo/health.repo.js';
@@ -65,9 +65,12 @@ export function suggestionsService(ctx: PlatformContext) {
       type: `health.suggestion.${status}`,
       title:
         status === 'accepted'
-          ? `The school nurse updated ${child.firstName}'s health record`
-          : `The school nurse didn't change ${child.firstName}'s health record`,
-      body: status === 'accepted' ? 'Your suggested changes are now on the record.' : reason!,
+          ? words("The school nurse updated {name}'s health record", { name: child.firstName })
+          : words("The school nurse didn't change {name}'s health record", {
+              name: child.firstName,
+            }),
+      body:
+        status === 'accepted' ? words('Your suggested changes are now on the record.') : reason!,
       link: familyLink('health.child', r.studentId),
       data: { studentId: r.studentId },
       dedupeKey: `health.suggestion.${status}:${r.id}`,

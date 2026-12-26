@@ -18,7 +18,7 @@ import type { AuditRequestMeta, PlatformContext, Principal } from '../../../plat
 import { scopeFor } from '../../../platform/auth/scopes.js';
 import { AppError, errors } from '../../../platform/errors/index.js';
 import { getSectionPlacement, listYearClasses, sectionSubjects } from '../../academics/index.js';
-import { notify } from '../../core-notifications/index.js';
+import { notify, words } from '../../core-notifications/index.js';
 import { usersHolding } from '../../core-rbac/index.js';
 import { academicYearOn } from '../../core-settings/index.js';
 import { homeworkSetOn } from '../../homework/index.js';
@@ -451,7 +451,10 @@ export function diaryService(ctx: PlatformContext) {
         const told = await notify(tx, {
           userIds: parents,
           type: 'diary.page.published',
-          title: `Class diary for ${place.label}: ${day(date)}`,
+          title: words('Class diary for {section}: {date}', {
+            section: place.label,
+            date: day(date),
+          }),
           body: [
             ...subjects,
             ...[...new Set(other)].map((k) => DIARY_LINE_KIND_LABEL[k].toLowerCase()),
@@ -497,8 +500,11 @@ export function diaryService(ctx: PlatformContext) {
             ? await notify(tx, {
                 userIds: parents,
                 type: 'diary.page.ack_requested',
-                title: `Please confirm you’ve seen the class diary for ${place.label}: ${day(date)}`,
-                body: 'Open it on the Class diary card and tap Seen.',
+                title: words('Please confirm you’ve seen the class diary for {section}: {date}', {
+                  section: place.label,
+                  date: day(date),
+                }),
+                body: words('Open it on the Class diary card and tap Seen.'),
                 link: familyLink('diary.child'),
                 data: { pageId },
                 dedupeKey: `diary.ack:${pageId}`,

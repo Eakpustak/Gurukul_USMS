@@ -477,5 +477,109 @@ const odia: Record<string, string> = {
   'Google sign-in couldn’t load. Check your connection, or sign in another way.':
     'Google ସାଇନ୍ ଇନ୍ ଖୋଲିଲା ନାହିଁ। ଇଣ୍ଟରନେଟ୍ ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ଅନ୍ୟ ଉପାୟରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
   or: 'କିମ୍ବା',
+  // Errors from the server (server-texts.ts)
+  'Email or password is incorrect.': 'ଇମେଲ୍ କିମ୍ବା ପାସୱାର୍ଡ ଭୁଲ୍ ଅଛି।',
+  'No login at this school uses that Google account. Sign in another way, or ask the school office.':
+    'ଏହି ସ୍କୁଲରେ କୌଣସି ଲଗଇନ୍ ଏହି Google ଖାତା ବ୍ୟବହାର କରେ ନାହିଁ। ଅନ୍ୟ ଉପାୟରେ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ, କିମ୍ବା ସ୍କୁଲ ଅଫିସକୁ ପଚାରନ୍ତୁ।',
+  'That code is wrong or has expired. Ask for a new one.':
+    'ଏହି କୋଡ୍ ଭୁଲ୍ କିମ୍ବା ଏହାର ସମୟ ସରିଗଲା। ନୂଆ କୋଡ୍ ମାଗନ୍ତୁ।',
+  'Sign-in with a mobile number is off for this school.': 'ଏହି ସ୍କୁଲରେ ମୋବାଇଲ୍ ନମ୍ବରରେ ସାଇନ୍ ଇନ୍ ବନ୍ଦ ଅଛି।',
+  'Sign-in with an email code is off for this school.': 'ଏହି ସ୍କୁଲରେ ଇମେଲ୍ କୋଡ୍‌ରେ ସାଇନ୍ ଇନ୍ ବନ୍ଦ ଅଛି।',
+  "Text messages aren't set up yet. Ask the school office.": 'SMS ଏବେ ଚାଲୁ ହୋଇନାହିଁ। ସ୍କୁଲ ଅଫିସକୁ ପଚାରନ୍ତୁ।',
+  "Email isn't set up yet. Ask the school office.": 'ଇମେଲ୍ ଏବେ ଚାଲୁ ହୋଇନାହିଁ। ସ୍କୁଲ ଅଫିସକୁ ପଚାରନ୍ତୁ।',
+  'Google sign-in is off for this school.': 'ଏହି ସ୍କୁଲରେ Google ସାଇନ୍ ଇନ୍ ବନ୍ଦ ଅଛି।',
+  'Google sign-in didn’t go through. Try again.': 'Google ସାଇନ୍ ଇନ୍ ହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'Your session has ended. Sign in again.': 'ଆପଣଙ୍କ ସେସନ୍ ଶେଷ ହୋଇଗଲା। ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'Your session has expired. Sign in again.': 'ଆପଣଙ୍କ ସେସନ୍‌ର ସମୟ ସରିଗଲା। ପୁଣି ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  'Your current password is not right.': 'ଆପଣଙ୍କ ବର୍ତ୍ତମାନର ପାସୱାର୍ଡ ଠିକ୍ ନାହିଁ।',
+  'Choose your own password to continue.': 'ଆଗକୁ ବଢ଼ିବା ପାଇଁ ନିଜର ପାସୱାର୍ଡ ବାଛନ୍ତୁ।',
+  "Your school's access is paused. Contact support.":
+    'ଆପଣଙ୍କ ସ୍କୁଲର ପ୍ରବେଶ ଏବେ ବନ୍ଦ ଅଛି। ସହାୟତା ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।',
+  'Sign in to continue.': 'ଆଗକୁ ବଢ଼ିବା ପାଇଁ ସାଇନ୍ ଇନ୍ କରନ୍ତୁ।',
+  "You don't have access to this.": 'ଆପଣଙ୍କୁ ଏହା ଦେଖିବାର ଅନୁମତି ନାହିଁ।',
+  'The school is closed on all of those days.': 'ସେହି ସବୁ ଦିନ ସ୍କୁଲ ବନ୍ଦ ଅଛି।',
+  'There is already a leave request for some of those days.': 'ସେଥିମଧ୍ୟରୁ କିଛି ଦିନ ପାଇଁ ଛୁଟି ଆଗରୁ ମଗାଯାଇଛି।',
+  'Only a request that is still waiting can be withdrawn.':
+    'କେବଳ ଅପେକ୍ଷାରେ ଥିବା ଅନୁରୋଧ ଫେରାଇନିଆଯାଇପାରିବ।',
+  'This request has already been decided.': 'ଏହି ଅନୁରୋଧ ଉପରେ ନିଷ୍ପତ୍ତି ହୋଇସାରିଛି।',
+  'This homework is already handed in and can’t be changed.':
+    'ଏହି ଗୃହକାର୍ଯ୍ୟ ଦାଖଲ ହୋଇସାରିଛି ଏବଂ ଆଉ ବଦଳାଯାଇପାରିବ ନାହିଁ।',
+  'Write an answer or add a photo or PDF before handing in.':
+    'ଦାଖଲ କରିବା ପୂର୍ବରୁ ଉତ୍ତର ଲେଖନ୍ତୁ କିମ୍ବା ଫଟୋ ବା PDF ଯୋଡ଼ନ୍ତୁ।',
+  'This page doesn’t ask parents to confirm.': 'ଏହି ପୃଷ୍ଠା ଅଭିଭାବକଙ୍କୁ ନିଶ୍ଚିତ କରିବାକୁ କହେ ନାହିଁ।',
+  "The school hasn't shared health records in the app yet.": 'ସ୍କୁଲ ଏବେ ଆପ୍‌ରେ ସ୍ୱାସ୍ଥ୍ୟ ରେକର୍ଡ ଦେଖାଇନାହିଁ।',
+  'A suggestion for this child is already waiting for the school nurse.':
+    'ଏହି ପିଲା ପାଇଁ ଗୋଟିଏ ପରାମର୍ଶ ଆଗରୁ ସ୍କୁଲ ନର୍ସଙ୍କ ପାଖରେ ଅପେକ୍ଷାରେ ଅଛି।',
+  'A suggestion for this child is already waiting.': 'ଏହି ପିଲା ପାଇଁ ଗୋଟିଏ ପରାମର୍ଶ ଆଗରୁ ଅପେକ୍ଷାରେ ଅଛି।',
+  'Nothing was changed.': 'କିଛି ବଦଳାଯାଇନାହିଁ।',
+  'This child already has an outing asked for or under way.':
+    'ଏହି ପିଲା ପାଇଁ ବାହାରକୁ ଯିବାର ଅନୁମତି ଆଗରୁ ମଗାଯାଇଛି କିମ୍ବା ସେ ବାହାରେ ଅଛି।',
+  'This outing can no longer be cancelled.': 'ଏହି ବାହାରକୁ ଯିବା ଆଉ ବାତିଲ କରାଯାଇପାରିବ ନାହିଁ।',
+  'This has already been decided or cancelled.': 'ଏହା ଉପରେ ନିଷ୍ପତ୍ତି ହୋଇସାରିଛି କିମ୍ବା ଏହା ବାତିଲ ହୋଇଛି।',
+  'The school hasn’t published a privacy notice yet.': 'ସ୍କୁଲ ଏବେ ଗୋପନୀୟତା ସୂଚନା ପ୍ରକାଶ କରିନାହିଁ।',
+  'The privacy notice has changed. Read the new one, then answer.':
+    'ଗୋପନୀୟତା ସୂଚନା ବଦଳିଛି। ନୂଆଟି ପଢ଼ନ୍ତୁ, ତା’ପରେ ଉତ୍ତର ଦିଅନ୍ତୁ।',
+  'This student has left the school.': 'ଏହି ଛାତ୍ର ସ୍କୁଲ ଛାଡ଼ିଦେଇଛନ୍ତି।',
+  "The school doesn't take fees online yet.": 'ସ୍କୁଲ ଏବେ ଅନଲାଇନ୍ ଫି ନେଉନାହିଁ।',
+  'The fees changed since you opened this page. Reload and try again.':
+    'ଏହି ପୃଷ୍ଠା ଖୋଲିବା ପରେ ଫି ବଦଳିଛି। ପୃଷ୍ଠା ପୁଣି ଖୋଲି ଚେଷ୍ଟା କରନ୍ତୁ।',
+  'The school changed its payment gateway. Start the payment again.':
+    'ସ୍କୁଲ ଏହାର ପେମେଣ୍ଟ ଗେଟୱେ ବଦଳାଇଛି। ପେମେଣ୍ଟ ପୁଣି ଆରମ୍ଭ କରନ୍ତୁ।',
+  "We couldn't verify this payment.": 'ଆମେ ଏହି ପେମେଣ୍ଟ ଯାଞ୍ଚ କରିପାରିଲୁ ନାହିଁ।',
+  // Notifications to parents (words(…) in the API)
+  '{name} is marked absent today': '{name} ଆଜି ଅନୁପସ୍ଥିତ ଦର୍ଜ ହୋଇଛନ୍ତି',
+  'If this is not right, please contact the class teacher.':
+    'ଯଦି ଏହା ଠିକ୍ ନୁହେଁ, ଦୟାକରି ଶ୍ରେଣୀ ଶିକ୍ଷକଙ୍କ ସହ ଯୋଗାଯୋଗ କରନ୍ତୁ।',
+  "{name}'s attendance today was corrected": '{name}ଙ୍କ ଆଜିର ଉପସ୍ଥିତି ସଂଶୋଧନ କରାଗଲା',
+  'Now marked {status}.': 'ଏବେ ଦର୍ଜ ଅଛି: {status}।',
+  'Leave for {name} approved': '{name}ଙ୍କ ଛୁଟି ମଞ୍ଜୁର',
+  'Leave for {name} was not approved': '{name}ଙ୍କ ଛୁଟି ମଞ୍ଜୁର ହେଲା ନାହିଁ',
+  'New notice: {title}': 'ନୂଆ ସୂଚନା: {title}',
+  'Class diary for {section}: {date}': '{section}ର ଶ୍ରେଣୀ ଡାଏରୀ: {date}',
+  'Please confirm you’ve seen the class diary for {section}: {date}':
+    'ଦୟାକରି ନିଶ୍ଚିତ କରନ୍ତୁ ଯେ ଆପଣ {section}ର ଶ୍ରେଣୀ ଡାଏରୀ ଦେଖିଛନ୍ତି: {date}',
+  'Open it on the Class diary card and tap Seen.': 'ଏହାକୁ ଶ୍ରେଣୀ ଡାଏରୀ କାର୍ଡରେ ଖୋଲି ଦେଖିଲି ଦବାନ୍ତୁ।',
+  'A note in the diary about {name}': 'ଡାଏରୀରେ {name}ଙ୍କ ବିଷୟରେ ଗୋଟିଏ ନୋଟ୍',
+  'A note in the diary about your child': 'ଡାଏରୀରେ ଆପଣଙ୍କ ପିଲା ବିଷୟରେ ଗୋଟିଏ ନୋଟ୍',
+  'Open the diary to read it.': 'ପଢ଼ିବା ପାଇଁ ଡାଏରୀ ଖୋଲନ୍ତୁ।',
+  'New event: {title}': 'ନୂଆ କାର୍ଯ୍ୟକ୍ରମ: {title}',
+  'Event changed: {title}': 'କାର୍ଯ୍ୟକ୍ରମ ବଦଳିଲା: {title}',
+  'Date sheet changed: {exam}': 'ଡେଟ୍ ସିଟ୍ ବଦଳିଲା: {exam}',
+  'Date sheet: {exam}': 'ଡେଟ୍ ସିଟ୍: {exam}',
+  '{exam} results corrected': '{exam}ର ଫଳାଫଳ ସଂଶୋଧନ କରାଗଲା',
+  '{exam} results are out': '{exam}ର ଫଳାଫଳ ବାହାରିଲା',
+  '{class}: see them in the app.': '{class}: ଆପ୍‌ରେ ଦେଖନ୍ତୁ।',
+  'Fee payment received': 'ଫି ପେମେଣ୍ଟ ମିଳିଲା',
+  'Fee reminder for {name}': '{name}ଙ୍କ ଫି ପାଇଁ ସ୍ମାରକ',
+  "The school nurse updated {name}'s health record": 'ସ୍କୁଲ ନର୍ସ {name}ଙ୍କ ସ୍ୱାସ୍ଥ୍ୟ ରେକର୍ଡ ଅଦ୍ୟତନ କଲେ',
+  "The school nurse didn't change {name}'s health record":
+    'ସ୍କୁଲ ନର୍ସ {name}ଙ୍କ ସ୍ୱାସ୍ଥ୍ୟ ରେକର୍ଡ ବଦଳାଇଲେ ନାହିଁ',
+  'Your suggested changes are now on the record.': 'ଆପଣଙ୍କ ପରାମର୍ଶ ଦିଆଯାଇଥିବା ପରିବର୍ତ୍ତନ ଏବେ ରେକର୍ଡରେ ଅଛି।',
+  '{name} came to the sick room': '{name} ଅସୁସ୍ଥ କକ୍ଷକୁ ଆସିଥିଲେ',
+  '{subject} homework checked: {mark}': '{subject} ଗୃହକାର୍ଯ୍ୟ ଯାଞ୍ଚ ହେଲା: {mark}',
+  '{subject} homework sent back to redo': '{subject} ଗୃହକାର୍ଯ୍ୟ ପୁଣି କରିବାକୁ ଫେରାଇଦିଆଗଲା',
+  '{subject} homework: {title}': '{subject} ଗୃହକାର୍ଯ୍ୟ: {title}',
+  '{name} was not at the hostel roll-call tonight': '{name} ଆଜି ରାତିର ହଷ୍ଟେଲ ହାଜିରାରେ ନଥିଲେ',
+  'The warden is looking into it. Please call the school if you know where your child is.':
+    'ୱାର୍ଡେନ ଏହା ଦେଖୁଛନ୍ତି। ଆପଣଙ୍କ ପିଲା କେଉଁଠି ଅଛି ଜାଣିଥିଲେ ଦୟାକରି ସ୍କୁଲକୁ ଫୋନ୍ କରନ୍ତୁ।',
+  "{name}'s home visit is approved": '{name}ଙ୍କ ଘରକୁ ଯିବା ମଞ୍ଜୁର ହୋଇଛି',
+  "{name}'s outing is approved": '{name}ଙ୍କ ବାହାରକୁ ଯିବା ମଞ୍ଜୁର ହୋଇଛି',
+  "{name}'s home visit was not approved": '{name}ଙ୍କ ଘରକୁ ଯିବା ମଞ୍ଜୁର ହେଲା ନାହିଁ',
+  "{name}'s outing was not approved": '{name}ଙ୍କ ବାହାରକୁ ଯିବା ମଞ୍ଜୁର ହେଲା ନାହିଁ',
+  '{name} has left the hostel with {person}': '{name} {person}ଙ୍କ ସହ ହଷ୍ଟେଲରୁ ଯାଇଛନ୍ତି',
+  '{name} is back in the hostel (late)': '{name} ହଷ୍ଟେଲକୁ ଫେରିଛନ୍ତି (ଡେରିରେ)',
+  '{name} is back in the hostel': '{name} ହଷ୍ଟେଲକୁ ଫେରିଛନ୍ତି',
+  'Library book overdue: {book} ({name})': 'ଲାଇବ୍ରେରୀ ବହି ଫେରାଇବାରେ ଡେରି: {book} ({name})',
+  'Library book overdue: {book}': 'ଲାଇବ୍ରେରୀ ବହି ଫେରାଇବାରେ ଡେରି: {book}',
+  '{name} may leave school early with {person} ({relation})':
+    '{name} {person} ({relation})ଙ୍କ ସହ ସ୍କୁଲରୁ ଶୀଘ୍ର ଯାଇପାରିବେ',
+  "Reason: {reason}. Tell the school at once if you didn't expect this.":
+    'କାରଣ: {reason}। ଯଦି ଆପଣ ଏହା ଆଶା କରିନଥିଲେ, ତୁରନ୍ତ ସ୍କୁଲକୁ ଜଣାନ୍ତୁ।',
+  '{person} ({relation}) can now collect {name}': '{person} ({relation}) ଏବେ {name}ଙ୍କୁ ନେଇଯାଇପାରିବେ',
+  '{person} can no longer collect {name}': '{person} ଆଉ {name}ଙ୍କୁ ନେଇଯାଇପାରିବେ ନାହିଁ',
+  'The school added them to the list of people who may collect your child. Tell the office if this is wrong.':
+    'ସ୍କୁଲ ତାଙ୍କୁ ଆପଣଙ୍କ ପିଲାକୁ ନେଇଯାଇପାରୁଥିବା ଲୋକଙ୍କ ତାଲିକାରେ ଯୋଡ଼ିଛି। ଏହା ଭୁଲ୍ ହେଲେ ଅଫିସକୁ ଜଣାନ୍ତୁ।',
+  'The school removed them from the list of people who may collect your child.':
+    'ସ୍କୁଲ ତାଙ୍କୁ ଆପଣଙ୍କ ପିଲାକୁ ନେଇଯାଇପାରୁଥିବା ଲୋକଙ୍କ ତାଲିକାରୁ ହଟାଇଛି।',
 };
 export default odia;
